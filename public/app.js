@@ -358,7 +358,7 @@ function leaveLocal() {
   if (S.named) showLobby(); else showJoin();
 }
 function loadBoard() {
-  fetch('/leaderboard').then(r => r.json()).then(j => { S.board = j.rows; renderBoard(); }).catch(() => {});
+  fetch('/leaderboard').then(r => r.json()).then(j => { S.board = j.rows; S.boardAll = j.all || []; renderBoard(); }).catch(() => {});
 }
 setInterval(() => { if (!S.table && S.named) loadBoard(); }, 60000);
 
@@ -448,9 +448,10 @@ document.addEventListener('input', e => {
 });
 
 function boardHtml() {
-  return S.board.length
-    ? S.board.map((r, i) => `<li class="${i === 0 ? 'top' : ''}"><span>${i === 0 ? '👑' : i + 1 + '.'}</span><b>${esc(r.name)}</b><b>${r.points}</b></li>`).join('')
-    : '<li class="board-empty">No scores yet this week. Win a song to be first.</li>';
+  const rows = S.boardTab === 'all' ? (S.boardAll || []) : S.board;
+  return rows.length
+    ? rows.map((r, i) => `<li class="${i === 0 ? 'top' : ''}"><span>${i === 0 ? '👑' : i + 1 + '.'}</span><b>${esc(r.name)}</b><b>${r.points}</b></li>`).join('')
+    : `<li class="board-empty">No scores yet${S.boardTab === 'all' ? '' : ' this week'}. Win a song to be first.</li>`;
 }
 function renderBoard() {
   const list = $('#modal-root .board-list');
@@ -1280,7 +1281,9 @@ const ACT = {
   'add-bot': () => send('table:addbot'),
   'toggle-private': () => send('table:settings', { settings: { private: !S.table.settings.private } }),
   'chat-profile': arg => { closeSheet(); openProfile(arg); },
-  board: () => modal('<h3>🏆 This week</h3><ol class="board-list">' + boardHtml() + '</ol><div class="row"><button class="btn btn-primary" data-act="close">OK</button></div>'),
+  // 19. Leaderboard with two tabs: this week (resets every Monday) and all time.
+  board: () => { S.boardTab = 'week'; modal('<h3>🏆 Leaderboard</h3><div class="tabs" role="tablist"><button class="chip on" role="tab" data-act="board-tab" data-arg="week">This week</button><button class="chip" role="tab" data-act="board-tab" data-arg="all">All time</button></div><ol class="board-list">' + boardHtml() + '</ol><p class="muted">The weekly board starts again every Monday.</p><div class="row"><button class="btn btn-primary" data-act="close">OK</button></div>'); },
+  'board-tab': arg => { S.boardTab = arg; $('#modal-root .tabs .chip').forEach(b => b.classList.toggle('on', b.dataset.arg === arg)); renderBoard(); },
   howto: () => modal('<h3>How to play</h3><ol class="howto"><li>Sing a song that starts with the big letter.</li><li>Type its name. Its last letter goes to the next singer.</li><li>Everyone votes. Last singer standing wins.</li></ol><div class="row"><button class="btn btn-primary" data-act="close">Got it</button></div>'),
   'show-code': () => { $('#code-form').hidden = false; $('#show-code').hidden = true; $('#code-in').focus(); },
   'join-tap': arg => { closeModal(); joinCode(arg); },

@@ -260,7 +260,12 @@ app.get('/leaderboard', (req, res) => {
     .map(p => ({ token: p.token, name: p.name, handle: p.handle, points: p.weekly?.[wk] || 0 }))
     .filter(r => r.points > 0 && r.name)
     .sort((a, b) => b.points - a.points).slice(0, 10);
-  res.set('Cache-Control', 'public, max-age=30').json({ week: wk, rows });
+  // All time: every week's points added up.
+  const all = [...people.values()]
+    .map(p => ({ token: p.token, name: p.name, handle: p.handle, points: Object.values(p.weekly || {}).reduce((a, b) => a + b, 0) }))
+    .filter(r => r.points > 0 && r.name && !bots.has(r.token))
+    .sort((a, b) => b.points - a.points).slice(0, 10);
+  res.set('Cache-Control', 'public, max-age=30').json({ week: wk, rows, all });
 });
 
 /* ---------- lobby broadcasts (filtered per viewer) ---------- */

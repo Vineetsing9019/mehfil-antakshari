@@ -362,3 +362,5 @@ b, strong { font-weight: 600; }
 .bgrid { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
 .bgrid span { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 12px; text-align: center; }
 .bgrid i { font-style: normal; font-size: 22px; }
+
+.tabs { display: flex; gap: 6px; margin: 4px 0 10px; }
