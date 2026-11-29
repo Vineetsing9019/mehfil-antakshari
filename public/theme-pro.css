@@ -385,3 +385,6 @@ b, strong { font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* 30. Speed: cards below the first screen are drawn only when scrolled to. */
+.home .card.slim { content-visibility: auto; contain-intrinsic-size: auto 140px; }

@@ -198,7 +198,7 @@ function renderMe() {
 function av(p, extra = '') {
   const seed = p?.name || p?.defaultSeed || 'Mehfil';
   const src = p?.photo || dice(seed);
-  return `<span class="av ${extra}"><img src="${esc(src)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${dice(seed)}'"></span>`;
+  return `<span class="av ${extra}"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${dice(seed)}'"></span>`;
 }
 
 /* ---------- socket ---------- */
@@ -1656,7 +1656,7 @@ const ageOk = () => { try { return sessionStorage.getItem(AGE_KEY) === 'yes'; } 
 function ageGate() {
   const g = $('#agegate');
   g.innerHTML = `<div class="agebox">
-      <img class="agelogo" src="/icon-192.png" alt="" width="72" height="72">
+      <img class="agelogo" src="/icon-96.png" alt="" width="72" height="72">
       <h2 id="age-title">Are you 16 or older?</h2>
       <p>Mehfil is a live singing app with voice and video calls, made for people aged 16 and up.</p>
       <button class="btn btn-primary btn-block btn-lg" data-act="age-yes">Yes, I'm 16+</button>
