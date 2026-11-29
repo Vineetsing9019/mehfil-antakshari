@@ -49,8 +49,9 @@ check('pop-up buttons keep their whole label (no min-width that cuts them off)',
   assert.match(pro, /\.sheet \.row \.btn \{ flex: 1 1 auto; min-width: 0; \}/);
 });
 
-check('light colour scheme and a no-JavaScript message', () => {
-  assert.match(html, /name="color-scheme" content="light"/);
+check('light and dark colour schemes and a no-JavaScript message', () => {
+  assert.match(html, /name="color-scheme" content="light dark"/);
+  assert.ok(pro.includes('@media (prefers-color-scheme: dark)'), 'dark mode styles');
   assert.match(html, /<noscript><p[^>]*>Mehfil needs JavaScript/);
 });
 check('manifest has an id and categories', () => {

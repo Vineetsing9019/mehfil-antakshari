@@ -260,3 +260,22 @@ b, strong { font-weight: 600; }
   .chip { min-height: 40px; }
   .ico { min-width: 40px; min-height: 40px; }
 }
+
+/* 7. Dark mode: follows the phone's setting. Same layout, dark surfaces, a lighter accent for contrast. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1117; --bg2: #0f1117; --panel: #181b24; --line: #2a2f3c; --text: #eceef4; --muted: #9aa1b2;
+    --gold: #8b9bff; --saffron: #8b9bff; --accent: #8b9bff; --accent-soft: #232a4a; --pink: #f06595; --teal: #38c79f;
+    color-scheme: dark;
+  }
+  .btn-primary { background: #5468f0 !important; border-color: #5468f0; }
+  .btn-primary:hover { background: #4458e0 !important; }
+  .sheet, .sheet-panel, .agebox, input, textarea, select { background: var(--panel) !important; color: var(--text) !important; }
+  input, textarea, select, .btn-line { border-color: #3a4152 !important; }
+  input::placeholder, textarea::placeholder { color: #7d8496 !important; }
+  .dock, .reacttray { background: rgba(24, 27, 36, 0.97) !important; }
+  .rug { background: #141720 !important; }
+  .toast { background: #eceef4 !important; color: #0f1117 !important; }
+  .scrim, .sheet-scrim, .agegate { background: rgba(0, 0, 0, 0.6) !important; }
+  img.qr { background: #fff; border-radius: 8px; padding: 6px; }
+}
