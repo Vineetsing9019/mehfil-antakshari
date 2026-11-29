@@ -441,6 +441,10 @@ async function main() {
     await wait(300);
     const reps = JSON.parse(fs.readFileSync(REPORTS, 'utf8')).filter(r => r.by === Z.token && r.of === Y.token);
     check('a repeated report of the same singer is saved once', reps.length === 1 && Z.toasts.filter(t => t.includes('Thank you')).length === 2, String(reps.length));
+    const zfind = q => new Promise(res => Z.s.emit('find', { q }, res));
+    const firstFind = await zfind('yusuf');
+    for (let i = 0; i < 20; i++) await zfind('yusuf');
+    check('searches: at most 20 in 10 s', firstFind.length === 1 && (await zfind('yusuf')).length === 0);
     // @more-checks
     Z.s.close(); Y.s.close();
 

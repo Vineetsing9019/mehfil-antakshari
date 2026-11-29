@@ -789,6 +789,7 @@ io.on('connection', socket => {
   };
   const chatFlood = flood(5, 5000, 'Slow down a little: wait a few seconds before the next message');
   const reactFlood = flood(12, 3000);
+  const findFlood = flood(20, 10000);
   const inviteFlood = flood(10, 60000, 'Too many invites. Wait a minute before inviting more.');
   const createFlood = flood(5, 30000, 'You are opening tables very fast. Wait a few seconds.');
 
@@ -1028,7 +1029,7 @@ io.on('connection', socket => {
     if (err) toast(err);
   });
   socket.on('find', (p = {}, ack) => {
-    if (token && typeof ack === 'function') ack(findPeople(token, p.q));
+    if (token && typeof ack === 'function') ack(findFlood() ? [] : findPeople(token, p.q));
   });
 
   socket.on('invite:respond', (p = {}) => respondInvite(p.fromToken, token, !!p.accept));
