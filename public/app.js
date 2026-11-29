@@ -102,6 +102,7 @@ function popPoints(n) {
   el.textContent = `+${n}${n > 10 ? ' ⚡ fast' : ''}`;
   stage.appendChild(el);
   chime([784, 988, 1175]);
+  confetti(28); // 12. a small burst for your accepted song
   setTimeout(() => el.remove(), 1700);
 }
 // Tanpura drone and a soft dholak beat for between turns.
@@ -1030,9 +1031,10 @@ function showOver() {
       ${S.installPrompt && store.get('ak-install') !== 'off' ? '<button class="btn btn-text btn-sm" data-act="install">📲 Add to home screen</button>' : ''}</div>`);
   confetti();
 }
-function confetti() {
-  const colors = ['#ffc145', '#ff4f9a', '#2ee6c5', '#8b5cf6', '#ff8a1f'];
-  for (let i = 0; i < 70; i++) {
+function confetti(count = 70) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const colors = ['#3c4fd6', '#c2255c', '#0b7a62', '#f59f00', '#7950f2'];
+  for (let i = 0; i < count; i++) {
     const c = document.createElement('i');
     c.className = 'confetti';
     c.style.left = Math.random() * 100 + 'vw'; c.style.background = colors[i % colors.length];
