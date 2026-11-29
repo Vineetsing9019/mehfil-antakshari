@@ -1378,9 +1378,21 @@ const ACT = {
   'rm-post': arg => { if (S.form) { S.form.draft.posts.splice(Number(arg), 1); S.form.draft.postsChanged = true; renderProfileForm(S.form.sel, { mode: S.form.mode, draft: S.form.draft }); } },
   lightbox: arg => modal(`<div class="lightbox"><img src="${esc(arg)}" alt=""></div>`),
   follow: arg => send('follow', { token: arg }),
-  block: arg => { send('block', { token: arg }); closeModal(); },
+  // 24. Block asks first (Cancel is the main button); after a report you can also block in one tap.
+  block: arg => {
+    const p = S.lobby.people.find(x => x.token === arg) || S.table?.members.find(m => m.token === arg);
+    const first = esc(String(p?.name || 'this singer').split(' ')[0]);
+    modal(`<h3>Block ${first}?</h3><p>You won't see each other on Mehfil: not on home, not at tables, not in chat. You can unblock later from their profile.</p>
+      <div class="row"><button class="btn btn-primary" data-act="close">Cancel</button><button class="btn btn-line" data-act="block-yes" data-arg="${esc(arg)}">Block</button></div>`);
+  },
+  'block-yes': arg => { send('block', { token: arg }); closeModal(); },
   report: arg => modal(`<h3>Report this singer</h3><p>What's wrong?</p><div class="chips">${['Rude or abusive', 'Inappropriate photo', 'Spam or fake', 'Other'].map(r => `<button class="chip" data-act="report-send" data-arg="${esc(arg)}|${r}">${r}</button>`).join('')}</div><div class="row"><button class="btn btn-text" data-act="close">Cancel</button></div>`),
-  'report-send': arg => { const [tok, reason] = arg.split('|'); send('report', { token: tok, reason }); closeModal(); },
+  'report-send': arg => {
+    const [tok, reason] = arg.split('|');
+    send('report', { token: tok, reason });
+    modal(`<h3>Thanks for telling us</h3><p>We'll look into it. Reports are private: they won't know it was you.</p>
+      <div class="row"><button class="btn btn-primary" data-act="close">Done</button><button class="btn btn-line" data-act="block-yes" data-arg="${esc(tok)}">Also block</button></div>`);
+  },
   privacy: () => modal(`<h3>Privacy</h3><p>Mehfil stores your name, username, city, bio, photos, singing stats and reports. Others can see your name, username, city, bio, photos and stats. Use "Delete my profile" on your profile to remove them.</p><div class="row"><button class="btn btn-primary" data-act="close">OK</button></div>`),
   'invite-yes': arg => { send('invite:respond', { fromToken: arg, accept: true }); S.invites.shift(); closeModal(); if (S.invites.length) renderInvite(); },
   'invite-no': arg => { send('invite:respond', { fromToken: arg, accept: false }); S.invites.shift(); closeModal(); if (S.invites.length) renderInvite(); },
