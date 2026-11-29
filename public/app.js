@@ -1435,11 +1435,12 @@ async function resultCard(v) {
   const W = 1080, H = 1350, c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d');
-  const bg = g.createRadialGradient(200, 100, 50, 540, 600, 1100);
-  bg.addColorStop(0, '#4a1466'); bg.addColorStop(.55, '#1e0b33'); bg.addColorStop(1, '#12061f');
-  g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  const gold = g.createLinearGradient(0, 0, W, 0);
-  gold.addColorStop(0, '#ffc145'); gold.addColorStop(.6, '#ff8a1f'); gold.addColorStop(1, '#ff4f9a');
+  // 21. The share picture in the app's own look: light page, white card, one accent colour.
+  g.fillStyle = '#f5f6fa'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#3c4fd6'; g.fillRect(0, 0, W, 16);
+  g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(60, 230, W - 120, 1000, 36); g.fill();
+  g.strokeStyle = '#e2e5ee'; g.lineWidth = 2; g.stroke();
+  const gold = '#3c4fd6';
   // header: logo and name
   const logo = await loadImg('/icon-192.png');
   if (logo) g.drawImage(logo, 80, 70, 110, 110);
@@ -1448,32 +1449,32 @@ async function resultCard(v) {
   // winner
   const winner = v.winnerTeam ? (v.winnerTeam === 'tie' ? 'A tie!' : `Team ${v.winnerTeam} wins!`) : `${v.members.find(m => m.token === v.winnerToken)?.name || 'Someone'} wins!`;
   g.textAlign = 'center';
-  g.font = '150px serif'; g.fillText('🏆', W / 2, 330);
-  g.fillStyle = '#fff6e9'; g.font = '700 74px Poppins, sans-serif';
+  g.font = '130px serif'; g.fillText('🏆', W / 2, 340);
+  g.fillStyle = '#171a23'; g.font = '700 74px Poppins, sans-serif';
   g.fillText(winner.length > 22 ? winner.slice(0, 21) + '…' : winner, W / 2, 470);
   const songs = v.trail.filter(t => t.song);
-  g.fillStyle = '#c3b2d6'; g.font = '500 40px Poppins, sans-serif';
+  g.fillStyle = '#5d6475'; g.font = '500 40px Poppins, sans-serif';
   g.fillText(`${songs.length} song${songs.length === 1 ? '' : 's'} sung · Antakshari`, W / 2, 545);
   // scores
   const ranked = [...v.members].sort((a, b) => b.score - a.score).slice(0, 4);
   g.textAlign = 'left';
   ranked.forEach((m, i) => {
     const y = 640 + i * 96;
-    g.fillStyle = i === 0 ? 'rgba(255,193,69,.16)' : 'rgba(0,0,0,.28)';
+    g.fillStyle = i === 0 ? '#eef0fb' : '#f5f6fa';
     g.beginPath(); g.roundRect(140, y - 40, 800, 80, 22); g.fill();
-    g.fillStyle = i === 0 ? '#ffc145' : '#fff6e9'; g.font = '600 40px Poppins, sans-serif';
+    g.fillStyle = i === 0 ? '#3c4fd6' : '#171a23'; g.font = '600 40px Poppins, sans-serif';
     g.fillText(`${i === 0 ? '👑' : i + 1 + '.'}  ${m.name}${m.bot ? '  (AI)' : ''}`, 175, y + 2);
     g.textAlign = 'right'; g.fillText(String(m.score), 905, y + 2); g.textAlign = 'left';
   });
   // a few songs
-  g.textAlign = 'center'; g.fillStyle = '#c3b2d6'; g.font = '400 34px Poppins, sans-serif';
+  g.textAlign = 'center'; g.fillStyle = '#5d6475'; g.font = '400 34px Poppins, sans-serif';
   const songsTop = 640 + ranked.length * 96 + 50;
   songs.slice(-3).forEach((t, i) => g.fillText(`🎵 ${t.song}`, W / 2, songsTop + i * 52));
   // footer
   g.fillStyle = gold; g.font = '600 38px Poppins, sans-serif';
-  g.fillText('Play with me on Mehfil', W / 2, 1255);
-  g.fillStyle = '#c3b2d6'; g.font = '400 30px Poppins, sans-serif';
-  g.fillText(location.host, W / 2, 1300);
+  g.fillText('Play with me on Mehfil', W / 2, 1275);
+  g.fillStyle = '#5d6475'; g.font = '400 30px Poppins, sans-serif';
+  g.fillText(location.host, W / 2, 1318);
   return new Promise(res => c.toBlob(res, 'image/jpeg', 0.9));
 }
 async function shareResult(v, text, url) {
