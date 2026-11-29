@@ -53,4 +53,9 @@ check('light colour scheme and a no-JavaScript message', () => {
   assert.match(html, /name="color-scheme" content="light"/);
   assert.match(html, /<noscript><p[^>]*>Mehfil needs JavaScript/);
 });
+check('manifest has an id and categories', () => {
+  const m = JSON.parse(fs.readFileSync(path.join(pub, 'manifest.json'), 'utf8'));
+  assert.strictEqual(m.id, '/');
+  assert.ok(m.categories.includes('games'));
+});
 console.log(`${passed} design checks passed`);
