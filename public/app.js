@@ -774,10 +774,13 @@ function floatEmoji(emoji, from) {
   const stage = $('#stage'); if (!stage) return;
   const name = S.table?.members.find(m => m.token === from)?.name;
   const seat = $$('.seat', stage).find(el => el.title === name);
+  // 13. The emoji floats up from the sender's seat with a little drift, and says who sent it.
   const el = document.createElement('span');
-  el.className = 'float'; el.textContent = emoji;
+  el.className = 'float';
+  el.innerHTML = esc(emoji) + (name ? `<small>${esc(name.split(' ')[0])}</small>` : '');
   el.style.left = seat ? seat.style.left : (30 + Math.random() * 40) + '%';
   el.style.top = seat ? seat.style.top : '50%';
+  el.style.setProperty('--dx', (Math.random() * 60 - 30).toFixed(0) + 'px');
   stage.appendChild(el);
   setTimeout(() => el.remove(), 2000);
 }

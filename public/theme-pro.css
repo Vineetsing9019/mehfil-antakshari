@@ -308,3 +308,10 @@ b, strong { font-weight: 600; }
 .letter.new { animation: letterpop .45s cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes letterpop { from { transform: scale(.4); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .letter.new { animation: none; } }
+
+/* 13. Reactions: float up with a drift and a small name tag. */
+.stage .float { display: flex; flex-direction: column; align-items: center; font-size: 34px; pointer-events: none;
+  animation: floatup 2s ease-out forwards !important; }
+.stage .float small { font-size: 11px; font-weight: 600; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 0 6px; }
+@keyframes floatup { 0% { transform: translate(-50%, 0) scale(.6); opacity: 0; } 15% { opacity: 1; transform: translate(-50%, -20px) scale(1.1); }
+  100% { transform: translate(calc(-50% + var(--dx, 0px)), -150px) scale(1); opacity: 0; } }
