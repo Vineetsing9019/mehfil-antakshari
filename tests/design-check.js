@@ -67,8 +67,8 @@ check('one unexpected error does not stop the server', () => {
   assert.match(server, /process\.on\('uncaughtException'/);
 });
 check('new-badge note is white and at the top; hearts are rose, not black', () => {
-  assert.match(pro, /.badgepop {[^}]*background: var(--panel)/);
-  assert.match(pro, /.hearts { color: var(--pink); }/);
+  assert.match(pro, /\.badgepop \{[^}]*background: var\(--panel\)/);
+  assert.ok(pro.includes('.hearts { color: var(--pink); }'));
 });
 
 console.log(`${passed} design checks passed`);
