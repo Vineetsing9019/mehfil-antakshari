@@ -416,7 +416,7 @@ function renderLobby() {
   const d = S.me?.daily, extra = [];
   // 22. Daily challenge with the streak counter: what you have, and what tomorrow keeps alive.
   if (d) extra.push(d.done ? `<div class="daily done">🎯 Daily challenge done ✓ · ${streak >= 1 ? `🔥 ${streak}-day streak, come back tomorrow for ${streak + 1}` : 'new letter tomorrow'}</div>`
-    : `<button class="daily" data-act="daily">🎯 Daily challenge: sing a <b>${esc(d.letter)}</b> song${streak >= 1 ? `<small>🔥 Keep your ${streak}-day streak</small>` : ''}</button>`);
+    : `<button class="daily" data-act="daily">🎯 Daily challenge: sing a <b>${esc(d.letter)}</b> song${streak >= 2 ? `<small>🔥 Keep your ${streak}-day streak</small>` : ''}</button>`);
   if ((S.me?.sung || 0) >= 1 && !S.me?.photo && store.get('ak-photo-nudge') !== 'off')
     extra.push('<div class="nudge">📸 Add a photo so friends know you <button class="btn btn-text btn-sm" data-act="edit-profile">Add</button><button class="ico" data-act="nudge-off" aria-label="Not now">✕</button></div>');
   // 17. People you follow, and what they are doing now (up to 2 lines; Join or Invite right there).
@@ -636,7 +636,7 @@ function openProfile(token) {
     <h3>${esc(p.name)}${p.verified ? '<span class="tick">✓</span>' : ''}</h3>
     <p class="muted">@${esc(p.handle)}${p.city ? ' · 📍 ' + esc(p.city) : ''}</p>
     ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}
-    <div class="pstats"><div><b>${p.sung ?? 0}</b><span>songs</span></div><div><b>${p.wins ?? 0}</b><span>wins</span></div><div><b>${rate}%</b><span>win rate</span></div><div><b>${p.followers ?? 0}</b><span>followers</span></div>${p.streak >= 2 ? `<div><b>🔥 ${p.streak}</b><span>day streak</span></div>` : ''}</div>
+    <div class="pstats"><div><b>${p.sung ?? 0}</b><span>songs</span></div><div><b>${p.wins ?? 0}</b><span>wins</span></div><div><b>${p.sung ? rate + '%' : '–'}</b><span>win rate</span></div><div><b>${p.followers ?? 0}</b><span>followers</span></div>${p.streak >= 2 ? `<div><b>🔥 ${p.streak}</b><span>day streak</span></div>` : ''}</div>
     ${p.badges?.length ? `<div class="badges bgrid">${p.badges.map(b => { const m = /^(.*?)\s*(\S+)$/u.exec(b) || [b, b, '🏅']; return `<span><i>${esc(m[2])}</i>${esc(m[1])}</span>`; }).join('')}</div>` : ''}
     ${p.posts?.length ? `<div class="pgrid">${p.posts.map(u => `<div class="tile"><img src="${esc(u)}" alt="Photo" data-act="lightbox" data-arg="${esc(u)}"></div>`).join('')}</div>` : `<p class="muted">${isMe ? 'Add photos so friends can see you 📸' : 'No photos yet'}</p>`}
     <div class="row">
