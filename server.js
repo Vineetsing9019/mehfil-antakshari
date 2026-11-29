@@ -113,6 +113,9 @@ function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveNow, 400);
 }
+// An unexpected error in one handler is logged and the server keeps running, so the other tables carry on.
+process.on('uncaughtException', err => console.error('Unexpected error (server kept running):', err));
+process.on('unhandledRejection', err => console.error('Unexpected rejection (server kept running):', err));
 // When the host stops the server (a deploy or restart sends SIGTERM), save what is waiting first.
 for (const sig of ['SIGTERM', 'SIGINT']) {
   process.on(sig, () => { if (saveTimer) saveNow(); process.exit(0); });

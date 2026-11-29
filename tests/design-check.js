@@ -62,4 +62,8 @@ check('home shows every singer by first name', () => {
   const app = fs.readFileSync(path.join(pub, 'app.js'), 'utf8');
   assert.match(app, /const name = String\(p\.name \|\| p\.handle \|\| ''\)\.split\(' '\)\[0\];/);
 });
+check('one unexpected error does not stop the server', () => {
+  const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(server, /process\.on\('uncaughtException'/);
+});
 console.log(`${passed} design checks passed`);
