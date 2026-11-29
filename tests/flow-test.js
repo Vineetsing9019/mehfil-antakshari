@@ -471,6 +471,10 @@ async function main() {
     const zl = Z.chat.slice(-2).map(m => m.text);
     check('links from other sites are hidden in chat', zl[0] === 'free gift at 🔗 link hidden and 🔗 link hidden', zl[0]);
     check('Mehfil links in chat still work', zl[1].includes('mehfil-antakshari.onrender.com/?t='), zl[1]);
+    const zn = Z.chat.length;
+    Y.s.emit('chat', { text: 'Wah!' }); Y.s.emit('chat', { text: 'Wah!' });
+    await wait(300);
+    check('the same chat message twice in 10 s shows once', Z.chat.length - zn === 1, String(Z.chat.length - zn));
     // @more-checks
     Z.s.close(); Y.s.close();
 

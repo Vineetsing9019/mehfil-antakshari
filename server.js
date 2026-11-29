@@ -794,6 +794,7 @@ io.on('connection', socket => {
   };
   const chatFlood = flood(5, 5000, 'Slow down a little: wait a few seconds before the next message');
   const reactFlood = flood(12, 3000);
+  let lastChat = { text: '', at: 0 };
   const profileFlood = flood(10, 60000, 'Wait a minute before changing your profile again.');
   const findFlood = flood(20, 10000);
   const inviteFlood = flood(10, 60000, 'Too many invites. Wait a minute before inviting more.');
@@ -987,7 +988,11 @@ io.on('connection', socket => {
   socket.on('chat', (p = {}) => {
     const t = myTable();
     const text = clean(p.text, 200);
-    if (t && text && memberOf(t, token) && !chatFlood()) addChat(t, token, text);
+    if (!t || !text || !memberOf(t, token)) return;
+    if (text === lastChat.text && Date.now() - lastChat.at < 10000) return;
+    if (chatFlood()) return;
+    lastChat = { text, at: Date.now() };
+    addChat(t, token, text);
   });
 
   socket.on('react', (p = {}) => {
