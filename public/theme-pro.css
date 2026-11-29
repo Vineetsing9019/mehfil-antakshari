@@ -326,3 +326,15 @@ b, strong { font-weight: 600; }
 .cd321 { position: fixed; inset: 0; z-index: 85; pointer-events: none; display: grid; place-items: center; background: rgba(17, 20, 30, .25); }
 .cd321 b { font-size: 96px; font-weight: 700; color: #fff; animation: cdpop .45s ease-out; }
 @keyframes cdpop { from { transform: scale(1.8); opacity: 0; } }
+
+/* 16. Results podium. */
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin: 4px 0 10px; }
+.pod { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 92px; }
+.pod b { font-size: var(--fs-s); max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pod small { color: var(--muted); font-size: 12px; }
+.pod span { width: 100%; display: grid; place-items: center; border-radius: 10px 10px 0 0; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 20px; }
+.pod.p1 span { height: 64px; background: var(--accent); color: #fff; }
+.pod.p2 span { height: 44px; }
+.pod.p3 span { height: 30px; }
+.pod .av { width: 48px !important; height: 48px !important; }
+.pod.p1 .av { width: 60px !important; height: 60px !important; border: 2px solid var(--accent) !important; }

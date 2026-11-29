@@ -1038,7 +1038,9 @@ function showOver() {
   const ranked = [...v.members].sort((a, b) => b.score - a.score);
   const winnerName = v.winnerTeam ? (v.winnerTeam === 'tie' ? 'A tie!' : `Team ${v.winnerTeam} wins!`) : `${v.members.find(m => m.token === v.winnerToken)?.name || 'Someone'} wins!`;
   const mine = v.winnerToken === S.token;
-  modal(`<div class="trophy">🏆</div><h3>${mine ? 'You won the mehfil!' : esc(winnerName)}</h3>
+  // 16. A podium: 2nd, 1st, 3rd with photos.
+  const pod = ranked.length >= 2 ? `<div class="podium">${[1, 0, 2].map(i => ranked[i]).map((p, k) => p ? `<div class="pod p${[2, 1, 3][k]}">${av(p)}<b>${esc(p.name.split(' ')[0])}</b><small>${p.score} pts</small><span>${[2, 1, 3][k]}</span></div>` : '').join('')}</div>` : '<div class="trophy">🏆</div>';
+  modal(`${pod}<h3>${mine ? 'You won the mehfil!' : esc(winnerName)}</h3>
     <p>${v.trail.filter(t => t.song).length} song${v.trail.filter(t => t.song).length === 1 ? '' : 's'} sung</p>
     ${v.trail.some(t => t.song) ? `<ol class="recap">${v.trail.filter(t => t.song).slice(-12).map(t => `<li>🎵 ${esc(t.song)} <span class="muted">· ${esc(v.members.find(m => m.token === t.by)?.name.split(' ')[0] || '')}</span></li>`).join('')}</ol>` : ''}
     ${v.crowdFav ? `<p>🎉 Crowd favourite: <b>${esc(v.members.find(m => m.token === v.crowdFav)?.name || '')}</b></p>` : ''}
