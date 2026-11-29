@@ -120,7 +120,9 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
 loadData();
 
 /* ---------- helpers ---------- */
-const clean = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n);
+// Invisible characters and text-direction overrides are removed (they can make a name look like someone else's).
+// Joiners used by Hindi/Marathi typing and emoji (U+200C, U+200D) are kept.
+const clean = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 const firstLetter = s => (String(s).match(/[a-z]/i) || [''])[0].toUpperCase();
 const VOWELS = 'aeiouy';
 // The next letter by sound: skip trailing vowels, so "hai" gives H and "pyaar" gives R.

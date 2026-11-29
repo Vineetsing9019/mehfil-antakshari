@@ -475,6 +475,10 @@ async function main() {
     Y.s.emit('chat', { text: 'Wah!' }); Y.s.emit('chat', { text: 'Wah!' });
     await wait(300);
     check('the same chat message twice in 10 s shows once', Z.chat.length - zn === 1, String(Z.chat.length - zn));
+    const V = await person('Vinod', { handle: 'vinod' });
+    const vn = await new Promise(res => { V.s.once('profile:saved', d => res(d.profile.name)); V.s.emit('profile:update', { name: '\u202eAs\u200bha', handle: 'vinod' }); });
+    check('invisible and direction-flipping characters are removed from names', vn === 'Asha', JSON.stringify(vn));
+    V.s.close();
     // @more-checks
     Z.s.close(); Y.s.close();
 
