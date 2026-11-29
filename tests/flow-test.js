@@ -457,6 +457,8 @@ async function main() {
     check('a broken address: short message, no code details', bad.status === 400 && !bad.body.includes('node_modules') && !/at \w+ \(/.test(bad.body), bad.body.slice(0, 60));
     const hz = JSON.parse((await getText('/healthz')).body);
     check('health check: version, people online and tables', hz.version === 'dev' && hz.online >= 2 && typeof hz.tables === 'number', JSON.stringify(hz));
+    const lb = await getText('/leaderboard');
+    check('This week board is cached for 30 s', lb.headers['cache-control'] === 'public, max-age=30');
     // @more-checks
     Z.s.close(); Y.s.close();
 

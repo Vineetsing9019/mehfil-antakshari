@@ -255,7 +255,7 @@ app.get('/leaderboard', (req, res) => {
     .map(p => ({ token: p.token, name: p.name, handle: p.handle, points: p.weekly?.[wk] || 0 }))
     .filter(r => r.points > 0 && r.name)
     .sort((a, b) => b.points - a.points).slice(0, 10);
-  res.json({ week: wk, rows });
+  res.set('Cache-Control', 'public, max-age=30').json({ week: wk, rows });
 });
 
 /* ---------- lobby broadcasts (filtered per viewer) ---------- */
