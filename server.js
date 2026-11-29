@@ -236,7 +236,7 @@ const dailyLetter = () => START_LETTERS[Math.floor(Date.now() / 86400000) % STAR
 function sendDataUrl(res, s) {
   if (!s) return res.sendStatus(404);
   const m = /^data:(image\/\w+);base64,(.+)$/.exec(s);
-  res.type(m[1]).set('Cache-Control', 'max-age=86400').send(Buffer.from(m[2], 'base64'));
+  res.type(m[1]).set({ 'Cache-Control': 'max-age=86400', 'X-Robots-Tag': 'noindex' }).send(Buffer.from(m[2], 'base64'));
 }
 app.get('/p/:token/photo', (req, res) => sendDataUrl(res, people.get(req.params.token)?.photo));
 app.get('/p/:token/post/:i', (req, res) => sendDataUrl(res, people.get(req.params.token)?.posts?.[Number(req.params.i)]));
@@ -247,7 +247,7 @@ app.get('/qr/:code.svg', (req, res) => {
   const origin = `${req.headers['x-forwarded-proto'] || req.protocol}://${req.get('host')}`;
   QRCode.toString(`${origin}/?t=${code}`, { type: 'svg', margin: 1, color: { dark: '#171a23', light: '#ffffff' } }, (err, svg) => {
     if (err) return res.sendStatus(500);
-    res.type('image/svg+xml').set('Cache-Control', 'max-age=3600').send(svg);
+    res.type('image/svg+xml').set({ 'Cache-Control': 'max-age=3600', 'X-Robots-Tag': 'noindex' }).send(svg);
   });
 });
 

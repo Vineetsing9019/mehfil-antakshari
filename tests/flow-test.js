@@ -484,6 +484,7 @@ async function main() {
     await wait(400);
     check('a pasted table link joins the table', X.view?.code === Z.view.code, String(X.view?.code));
     X.s.close();
+    check('QR codes are not indexed by search engines', (await getText('/qr/ABCDEF.svg')).headers['x-robots-tag'] === 'noindex');
     // @more-checks
     Z.s.close(); Y.s.close();
 
