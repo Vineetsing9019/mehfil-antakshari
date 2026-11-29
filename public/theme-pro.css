@@ -302,3 +302,9 @@ b, strong { font-weight: 600; }
 .ytpop span { font-size: var(--fs-s); color: var(--muted); }
 @keyframes ytpop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.8); } 15%, 75% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(.96); } }
 @media (prefers-reduced-motion: reduce) { .ytpop { animation-duration: 1.6s; animation-timing-function: steps(1); } }
+
+/* 11. The letter to start with: bigger, bolder, and it pops in when it changes. */
+.letter { font-size: clamp(56px, 16vw, 76px) !important; font-weight: 700 !important; line-height: 1 !important; }
+.letter.new { animation: letterpop .45s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes letterpop { from { transform: scale(.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .letter.new { animation: none; } }

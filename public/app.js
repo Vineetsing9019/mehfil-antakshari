@@ -684,7 +684,7 @@ function renderStage() {
   } else if (v.state === 'playing') {
     const dv = v.settings.lang !== 'en' && v.deva;
     center = `<div><div class="letterlabel">Start with</div>
-      <div class="letter">${esc(dv ? v.deva : v.letter)}</div><div class="secs">${esc(dv ? v.letter : (v.deva || ''))}</div>
+      <div class="letter${S.shownLetter !== v.letter ? ' new' : ''}">${esc(dv ? v.deva : v.letter)}</div><div class="secs">${esc(dv ? v.letter : (v.deva || ''))}</div>
       <div class="secs" id="secs"></div>
       <div class="eq" id="eq">${'<i></i>'.repeat(16)}</div>
       <div class="secs">${v.turn === S.token ? 'Your turn' : esc(turnName(v).split(' ')[0]) + ' is singing'}</div>
@@ -705,6 +705,7 @@ function renderStage() {
     : v.state === 'playing' ? lastSongLine(v) : '';
   $('#t-stage').innerHTML = `<div class="stage" id="stage"><div class="rug"></div>${ring}<div class="center">${center}</div>${seats}${verify}</div>${lyric}${teamLine}${crowd}`;
   if (v.state === 'playing' && v.type === 'game') tickOnce();
+  S.shownLetter = v.state === 'playing' ? v.letter : null; // 11. the letter pops in only when it changes
 }
 // 10. "Your turn!" in a big card for a moment, so nobody misses it (it never blocks a tap).
 function yourTurnPop(v) {
