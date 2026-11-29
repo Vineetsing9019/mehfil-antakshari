@@ -789,6 +789,7 @@ io.on('connection', socket => {
   };
   const chatFlood = flood(5, 5000, 'Slow down a little: wait a few seconds before the next message');
   const reactFlood = flood(12, 3000);
+  const createFlood = flood(5, 30000, 'You are opening tables very fast. Wait a few seconds.');
 
   socket.on('hello',(p = {}) => {
     const wanted = typeof p.token === 'string' && TOKEN_RE.test(p.token) ? p.token : null;
@@ -826,6 +827,7 @@ io.on('connection', socket => {
 
   socket.on('table:create', (p = {}) => {
     if (!token || !people.get(token)?.name) return toast('Create your profile first');
+    if (createFlood()) return;
     const type = p.type === 'jam' ? 'jam' : 'game';
     leaveTable(token);
     const t = createTable(type, token, p.settings || {});

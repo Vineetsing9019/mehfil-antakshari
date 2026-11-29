@@ -425,6 +425,16 @@ async function main() {
     const script = await getText('/app.js');
     check('icons are kept by the browser for a week; the app script is not', /max-age=604800/.test(icon.headers['cache-control'] || '') && !/max-age=604800/.test(script.headers['cache-control'] || '') && !!script.headers.etag, `${icon.headers['cache-control']} | ${script.headers['cache-control']}`);
 
+    console.log('\n15. Limits and safety (29 Nov)');
+    const Z = await person('Zara', { handle: 'zara' });
+    const Y = await person('Yusuf', { handle: 'yusuf' });
+    for (let i = 0; i < 7; i++) Z.s.emit('table:create', { type: 'game' });
+    await wait(400);
+    check('opening tables: at most 5 in 30 s, with one note', Z.toasts.filter(t => t.includes('opening tables very fast')).length === 1 && !!Z.view);
+    Z.s.emit('table:leave');
+    // @more-checks
+    Z.s.close(); Y.s.close();
+
     for (const p of [A, B, C, D3, E, jamHost, extra, ...more, F, G, Q, R, Lk, Ob, Bw, jamH, Dy, Fr, Hs, Gs, V1, ...vs, Pa, Pb]) p.s.close();
   } catch (err) {
     failed++;
