@@ -427,7 +427,7 @@ setInterval(() => { if (!S.table && S.named) loadBoard(); }, 60000);
 /* ---------- lobby ---------- */
 // One round avatar in a row, like Instagram stories. Tap it to open the profile (Invite is there).
 function storyHtml(p) {
-  const name = p.bot ? p.name.split(' ')[0] : p.handle;
+  const name = String(p.name || p.handle || '').split(' ')[0];
   return `<button class="story" data-act="profile" data-arg="${esc(p.token)}" aria-label="${esc(p.name)}">
     <span class="ringed ${p.status === 'free' ? '' : 'busy'}">${av(p)}</span>
     <small>${p.bot ? '<span class="aib">AI</span>' : ''}${esc(name)}</small></button>`;
