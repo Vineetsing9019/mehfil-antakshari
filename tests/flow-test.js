@@ -451,6 +451,8 @@ async function main() {
     for (let i = 0; i < 12; i++) W.s.emit('profile:update', { name: 'Wasim', handle: 'wasim' });
     await wait(400);
     check('profile saves: at most 10 a minute, with one note', W.toasts.filter(t => t.includes('changing your profile again')).length === 1);
+    const nf = await getText('/no-such-page');
+    check('unknown address: a friendly 404 with a link home', nf.status === 404 && nf.body.includes('Open Mehfil') && !nf.body.includes('Cannot GET'));
     // @more-checks
     Z.s.close(); Y.s.close();
 
