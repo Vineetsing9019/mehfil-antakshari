@@ -321,3 +321,8 @@ b, strong { font-weight: 600; }
 .upnext .un { display: inline-flex; align-items: center; gap: 5px; color: var(--text); }
 .upnext .un.me { color: var(--accent); font-weight: 600; }
 .upnext .av { width: 22px !important; height: 22px !important; }
+
+/* 15. 3-2-1 countdown when a game starts (never blocks a tap). */
+.cd321 { position: fixed; inset: 0; z-index: 85; pointer-events: none; display: grid; place-items: center; background: rgba(17, 20, 30, .25); }
+.cd321 b { font-size: 96px; font-weight: 700; color: #fff; animation: cdpop .45s ease-out; }
+@keyframes cdpop { from { transform: scale(1.8); opacity: 0; } }

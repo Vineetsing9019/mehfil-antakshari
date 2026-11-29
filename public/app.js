@@ -628,6 +628,9 @@ function renderTable() {
     S.overShown = v.code + ':' + v.trail.length;
     showOver();
   }
+  // 15. A 3-2-1 countdown the moment a game starts.
+  if (v.type === 'game' && v.state === 'playing' && S.lastState && S.lastState !== 'playing' && !v.trail.length) countdown321();
+  S.lastState = v.state;
   const key = v.turn + ':' + v.trail.length;
   if (v.type === 'game' && v.state === 'playing' && key !== S.lastTurnKey) {
     S.lastTurnKey = key;
@@ -711,6 +714,14 @@ function renderStage() {
   $('#t-stage').innerHTML = `<div class="stage" id="stage"><div class="rug"></div>${ring}<div class="center">${center}</div>${seats}${verify}</div>${lyric}${nextUp}${teamLine}${crowd}`;
   if (v.state === 'playing' && v.type === 'game') tickOnce();
   S.shownLetter = v.state === 'playing' ? v.letter : null; // 11. the letter pops in only when it changes
+}
+function countdown321() {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const el = document.createElement('div');
+  el.className = 'cd321'; el.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(el);
+  ['3', '2', '1', 'Sing!'].forEach((t, i) => setTimeout(() => { el.innerHTML = `<b>${t}</b>`; if (i < 3) tickSound(); else chime([523, 784]); }, i * 450));
+  setTimeout(() => el.remove(), 2000);
 }
 // 10. "Your turn!" in a big card for a moment, so nobody misses it (it never blocks a tap).
 function yourTurnPop(v) {
