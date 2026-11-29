@@ -704,7 +704,11 @@ function renderStage() {
     ? `<div class="lyric" aria-label="Lyrics">${lyricBox(v)}</div>`
     : v.state === 'playing' && v.botSong && v.members.find(m => m.token === v.turn)?.bot ? `<div class="lastsong">🎵 Singing “${esc(v.botSong)}”</div>`
     : v.state === 'playing' ? lastSongLine(v) : '';
-  $('#t-stage').innerHTML = `<div class="stage" id="stage"><div class="rug"></div>${ring}<div class="center">${center}</div>${seats}${verify}</div>${lyric}${teamLine}${crowd}`;
+  // 14. Who sings next: the next 3 singers in order.
+  const nextUp = v.state === 'playing' && v.type === 'game' && (v.upNext || []).length
+    ? `<div class="upnext"><span>Next up</span>${v.upNext.map(t => v.members.find(m => m.token === t)).filter(Boolean)
+      .map(m => `<span class="un${m.token === S.token ? ' me' : ''}">${av(m)}${m.token === S.token ? 'You' : esc(m.name.split(' ')[0])}</span>`).join('')}</div>` : '';
+  $('#t-stage').innerHTML = `<div class="stage" id="stage"><div class="rug"></div>${ring}<div class="center">${center}</div>${seats}${verify}</div>${lyric}${nextUp}${teamLine}${crowd}`;
   if (v.state === 'playing' && v.type === 'game') tickOnce();
   S.shownLetter = v.state === 'playing' ? v.letter : null; // 11. the letter pops in only when it changes
 }

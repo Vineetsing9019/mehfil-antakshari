@@ -463,7 +463,7 @@ function viewFor(t, token) {
     code: t.code, type: t.type, state: t.state, isHost: t.hostToken === token, hostToken: t.hostToken,
     settings: t.settings, themeLabel: THEMES[t.settings.theme]?.label, themeRule: THEMES[t.settings.theme]?.rule,
     letter: t.letter, deva: t.letter ? DEVA[t.letter] : null,
-    turn: t.state === 'playing' ? currentToken(t) : null, turnEndsAt: t.turnEndsAt, now: Date.now(), turnMs: turnMs(t),
+    turn: t.state === 'playing' ? currentToken(t) : null, upNext: t.state === 'playing' ? upNext(t) : [], turnEndsAt: t.turnEndsAt, now: Date.now(), turnMs: turnMs(t),
     botSong: t.botSong, botSing: t.botSing, members, trail: t.trail.slice(-40),
     chat: t.chat.filter(msg => !(msg.from && blockedEither(token, msg.from))).slice(-80),
     claps: t.claps, teamTotals,
@@ -637,6 +637,15 @@ function botCheer(t, singer) {
   }, 1200 + Math.random() * 1500);
 }
 
+// The next (up to) 3 singers after the current one, in turn order, skipping anyone out of lives.
+function upNext(t) {
+  const out = [];
+  for (let k = 1; k < t.order.length && out.length < 3; k++) {
+    const tok = t.order[(t.turnIdx + k) % t.order.length];
+    if (tok !== currentToken(t) && memberOf(t, tok)?.lives > 0 && !out.includes(tok)) out.push(tok);
+  }
+  return out;
+}
 function nextTurn(t) {
   if (checkOver(t)) return;
   let i = t.turnIdx;
