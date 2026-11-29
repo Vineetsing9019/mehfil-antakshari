@@ -735,6 +735,8 @@ function tickOnce() {
   if (!v || !v.turnEndsAt) return;
   const left = Math.max(0, v.turnEndsAt - (Date.now() + S.offset));
   const p = $('#ring-prog'); if (p) p.style.strokeDashoffset = String(100 - 100 * left / v.turnMs);
+  // 9. The same time left as a ring around the singer's photo.
+  const seat = $('#t-stage .seat.turn'); if (seat) { seat.style.setProperty('--p', (left / v.turnMs).toFixed(3)); seat.classList.toggle('low', left < 10000); }
   $('#ring')?.classList.toggle('low', left < 10000);
   const s = $('#secs'); if (s) s.textContent = Math.ceil(left / 1000) + 's left';
   const sec = Math.ceil(left / 1000);

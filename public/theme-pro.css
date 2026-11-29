@@ -283,3 +283,11 @@ b, strong { font-weight: 600; }
 
 /* 8. Friendly empty states: one quiet line and a way forward. */
 .empty-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: var(--fs-s); }
+
+/* 9. Timer ring around the singer's photo: it empties as the turn runs out, rose for the last 10 s. */
+.seat.turn .seatav { position: relative; }
+.seat.turn .seatav::before { content: ""; position: absolute; inset: -6px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(var(--accent) calc(var(--p, 1) * 360deg), var(--line) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); }
+.seat.turn.low .seatav::before { background: conic-gradient(var(--pink) calc(var(--p, 1) * 360deg), var(--line) 0); }
