@@ -631,7 +631,8 @@ function renderTable() {
   if (v.type === 'game' && v.state === 'playing' && key !== S.lastTurnKey) {
     S.lastTurnKey = key;
     if (v.turn === S.token) {
-      chime([523, 659, 784]); navigator.vibrate?.(200);
+      chime([523, 659, 784]); navigator.vibrate?.([60, 40, 120]);
+      yourTurnPop(v);
       S.pickedLetter = null;
       $('#sr').textContent = `Your turn. Sing a song starting with ${v.letter}.`;
       // Bring the song box and the Done button into view, clear of the bottom bar.
@@ -704,6 +705,15 @@ function renderStage() {
     : v.state === 'playing' ? lastSongLine(v) : '';
   $('#t-stage').innerHTML = `<div class="stage" id="stage"><div class="rug"></div>${ring}<div class="center">${center}</div>${seats}${verify}</div>${lyric}${teamLine}${crowd}`;
   if (v.state === 'playing' && v.type === 'game') tickOnce();
+}
+// 10. "Your turn!" in a big card for a moment, so nobody misses it (it never blocks a tap).
+function yourTurnPop(v) {
+  document.querySelector('.ytpop')?.remove();
+  const el = document.createElement('div');
+  el.className = 'ytpop'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `<small>Your turn</small><b>${esc(v.settings.lang !== 'en' && v.deva ? v.deva : v.letter)}</b><span>Sing a song starting with this letter</span>`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1600);
 }
 // The vote question follows the game's theme, so the table judges the right thing.
 function voteQuestion(v) {
