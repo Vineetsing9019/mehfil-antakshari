@@ -429,8 +429,11 @@ function leaveTable(token, why = 'left') {
 }
 
 // Replace the table's chat with the new message, keeping the last 80.
+// Links in chat: only Mehfil's own links are kept; other links are hidden (spam, scams).
+const LINK_RE = /\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(?:com|in|net|org|io|xyz|link|ly|me|co|app|site|online|info|biz)(?:\/\S*)?/gi;
+const hideLinks = s => s.replace(LINK_RE, u => (/mehfil-antakshari\.onrender\.com/i.test(u) ? u : '🔗 link hidden'));
 function addChat(t, from, text, extra = {}) {
-  if (from) text = tidy(text);
+  if (from) text = hideLinks(tidy(text));
   const msg = { id: `${Date.now()}${Math.random().toString(36).slice(2, 6)}`, from, name: from ? personOf(from)?.name : 'Table', text, at: Date.now(), ...extra };
   t.chat.push(msg);
   if (t.chat.length > 80) t.chat.shift();

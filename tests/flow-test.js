@@ -461,6 +461,16 @@ async function main() {
     check('This week board is cached for 30 s', lb.headers['cache-control'] === 'public, max-age=30');
     const qrSvg = await getText('/qr/ABCDEF.svg');
     check('QR code uses the light theme ink', qrSvg.status === 200 && qrSvg.body.includes('#171a23') && !qrSvg.body.includes('#12061f'));
+    Y.s.emit('table:create', { type: 'jam' }); // Zara has used up her new-table limit above
+    await wait(300);
+    Z.s.emit('table:join', { code: Y.view.code });
+    await wait(300);
+    Y.s.emit('chat', { text: 'free gift at https://scam.example.com/win and bit.ly/xyz' });
+    Y.s.emit('chat', { text: 'join https://mehfil-antakshari.onrender.com/?t=' + Z.view.code });
+    await wait(300);
+    const zl = Z.chat.slice(-2).map(m => m.text);
+    check('links from other sites are hidden in chat', zl[0] === 'free gift at 🔗 link hidden and 🔗 link hidden', zl[0]);
+    check('Mehfil links in chat still work', zl[1].includes('mehfil-antakshari.onrender.com/?t='), zl[1]);
     // @more-checks
     Z.s.close(); Y.s.close();
 
