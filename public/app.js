@@ -308,6 +308,21 @@ function demoStep() {
   el.classList.add('in');
 }
 setInterval(demoStep, 2200);
+// Welcome cards on the sign-up screen: swipe, tap a dot, or let them turn every 5 s until touched.
+const introTrack = $('#intro-track');
+const introGo = i => introTrack && introTrack.scrollTo({ left: introTrack.clientWidth * i, behavior: 'smooth' });
+if (introTrack) {
+  introTrack.addEventListener('scroll', () => {
+    const i = Math.round(introTrack.scrollLeft / Math.max(1, introTrack.clientWidth));
+    $$('#intro-dots button').forEach((b, k) => b.classList.toggle('on', k === i));
+  }, { passive: true });
+  ['pointerdown', 'touchstart', 'wheel'].forEach(ev => introTrack.addEventListener(ev, () => { S.introTouched = true; }, { passive: true }));
+  setInterval(() => {
+    if (S.introTouched || $('#screen-join').hidden) return;
+    const i = Math.round(introTrack.scrollLeft / Math.max(1, introTrack.clientWidth));
+    introGo((i + 1) % 3);
+  }, 5000);
+}
 
 function showJoin() {
   const already = !$('#screen-join').hidden && S.form?.mode === 'create';
@@ -1248,6 +1263,7 @@ const ACT = {
       </div>`;
   },
   'skip-bot': () => send('turn:skipbot'),
+  intro: arg => { S.introTouched = true; introGo(Number(arg)); },
   rematch: () => { send('rematch'); closeModal(); },
   daily: () => send('table:quick', { daily: true }),
   'nudge-off': () => { store.set('ak-photo-nudge', 'off'); renderLobby(); },

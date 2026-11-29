@@ -205,3 +205,18 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent) !importa
 .badgepop small { font-size: 14px !important; color: var(--text); }
 /* Lives: soft rose hearts instead of plain black. */
 .hearts { color: var(--pink); }
+
+/* 1. Welcome cards on the sign-up screen: three swipeable cards with dots (29 Nov 2026). */
+.intro { margin: 8px 0 14px; }
+.intro-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: var(--radius); }
+.intro-track::-webkit-scrollbar { display: none; }
+.intro-card { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; min-height: 150px; padding: 14px 18px; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.intro-card .demo { margin: 0; }
+.intro-card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.intro-card b { font-size: 16px; }
+.intro-ico { font-size: 34px; line-height: 1; }
+.intro-dots { display: flex; justify-content: center; gap: 2px; margin-top: 6px; }
+.intro-dots button { width: 24px; height: 24px; border: 0; background: none; padding: 0; cursor: pointer; position: relative; }
+.intro-dots button::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: var(--line); transition: background .2s, transform .2s; }
+.intro-dots button.on::after { background: var(--accent); transform: scale(1.25); }
