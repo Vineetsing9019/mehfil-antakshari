@@ -241,3 +241,12 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-left; }
 /* 4. One icon set: the table's bottom bar uses line icons drawn in the page (no mixed emoji styles). */
 .dk i svg { display: block; margin: 0 auto; }
 .dk.on i svg { stroke-width: 2.2; }
+
+/* 5. One type scale: 3 sizes (13 / 15 / 20) and 2 weights (400 / 600) for everyday text. */
+:root { --fs-s: 13px; --fs-m: 15px; --fs-l: 20px; }
+body { font-size: var(--fs-m); line-height: 1.5; }
+h2, .row-title, .sheet-head b { font-size: var(--fs-m) !important; font-weight: 600 !important; letter-spacing: 0; }
+h3, .act-title { font-size: var(--fs-l) !important; font-weight: 600 !important; line-height: 1.3; }
+.muted, small, .fine, .role, .pstate, .secs, .lastsong { font-size: var(--fs-s); }
+.muted, .fine, .role { color: var(--muted) !important; }
+b, strong { font-weight: 600; }
