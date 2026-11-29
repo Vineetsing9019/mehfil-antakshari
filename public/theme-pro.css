@@ -250,3 +250,13 @@ h3, .act-title { font-size: var(--fs-l) !important; font-weight: 600 !important;
 .muted, small, .fine, .role, .pstate, .secs, .lastsong { font-size: var(--fs-s); }
 .muted, .fine, .role { color: var(--muted) !important; }
 b, strong { font-weight: 600; }
+
+/* 6. Bigger tap targets on phones (48 px main buttons, 40 px small ones) and a light press effect. */
+.btn { transition: transform .08s ease, background-color .15s, border-color .15s; -webkit-tap-highlight-color: transparent; }
+.btn:active, .mode:active, .story:active, .dk:active, .chip:active { transform: scale(.97); }
+@media (pointer: coarse) {
+  .btn { min-height: 48px; }
+  .btn-sm { min-height: 40px; }
+  .chip { min-height: 40px; }
+  .ico { min-width: 40px; min-height: 40px; }
+}
