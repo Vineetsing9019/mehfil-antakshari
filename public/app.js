@@ -1037,7 +1037,7 @@ function renderSheet() {
       <button class="btn btn-line btn-sm" data-act="mic-test">🎙 Mic check</button>
       <button class="btn btn-line btn-sm" data-act="music">${S.amb ? '🔇 Music off' : '🎵 Music on'}</button>
     </div>
-    <label class="switch">Sounds <input type="checkbox" ${S.sfx ? 'checked' : ''} data-act="sfx" aria-label="Sounds"></label>
+    <label class="switch">Sounds and vibration <input type="checkbox" ${S.sfx ? 'checked' : ''} data-act="sfx" aria-label="Sounds and vibration"></label>
     <h4 class="sec">Table and game</h4>
     ${settingsHtml(v)}
     <button class="btn btn-text btn-block" data-act="leave" style="margin-top:14px">Leave table</button>`;
@@ -1588,6 +1588,8 @@ document.addEventListener('click', e => {
   if (!el || el.disabled) return;
   if (el.tagName === 'A') e.preventDefault();
   const fn = ACT[el.dataset.act];
+  // 28. A tiny tap feel on phones (follows the Sounds and vibration switch).
+  if (fn && S.sfx && el.matches('.btn, .chip, .dk, .mode, .story')) navigator.vibrate?.(8);
   if (fn) fn(el.dataset.arg, el, e);
 });
 document.addEventListener('submit', e => {
