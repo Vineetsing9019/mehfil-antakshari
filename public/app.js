@@ -1287,7 +1287,7 @@ async function handleRtc(from, data) {
 
 /* ---------- actions ---------- */
 function joinCode(code) {
-  const c = String(code || '').trim().toUpperCase();
+  const c = String(code || '').trim();
   if (!c) return toast('Type the table code first');
   send('table:join', { code: c });
 }

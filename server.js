@@ -872,7 +872,9 @@ io.on('connection', socket => {
 
   socket.on('table:join', (p = {}) => {
     if (!token) return;
-    const t = tables.get(clean(p.code, 6).toUpperCase());
+    // A code, or a whole pasted link (…/?t=CODE).
+    const raw = clean(p.code, 200);
+    const t = tables.get((/[?&]t=([a-z0-9]{6})/i.exec(raw)?.[1] || raw.slice(0, 6)).toUpperCase());
     if (!t) return toast('No table with that code');
     if (personTable.get(token) === t.code) return pushTable(t);
     const err = joinable(t, token);

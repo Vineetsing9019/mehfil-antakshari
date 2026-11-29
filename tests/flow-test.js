@@ -479,6 +479,11 @@ async function main() {
     const vn = await new Promise(res => { V.s.once('profile:saved', d => res(d.profile.name)); V.s.emit('profile:update', { name: '\u202eAs\u200bha', handle: 'vinod' }); });
     check('invisible and direction-flipping characters are removed from names', vn === 'Asha', JSON.stringify(vn));
     V.s.close();
+    const X = await person('Xavier', { handle: 'xavier' });
+    X.s.emit('table:join', { code: 'https://mehfil-antakshari.onrender.com/?t=' + Z.view.code.toLowerCase() });
+    await wait(400);
+    check('a pasted table link joins the table', X.view?.code === Z.view.code, String(X.view?.code));
+    X.s.close();
     // @more-checks
     Z.s.close(); Y.s.close();
 
