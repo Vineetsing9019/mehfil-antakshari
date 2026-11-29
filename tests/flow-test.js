@@ -432,6 +432,9 @@ async function main() {
     await wait(400);
     check('opening tables: at most 5 in 30 s, with one note', Z.toasts.filter(t => t.includes('opening tables very fast')).length === 1 && !!Z.view);
     Z.s.emit('table:leave');
+    for (let i = 0; i < 12; i++) Z.s.emit('invite', { token: Y.token });
+    await wait(400);
+    check('invites: at most 10 a minute, with one note', Z.toasts.filter(t => t.includes('Too many invites')).length === 1);
     // @more-checks
     Z.s.close(); Y.s.close();
 

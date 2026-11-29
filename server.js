@@ -789,6 +789,7 @@ io.on('connection', socket => {
   };
   const chatFlood = flood(5, 5000, 'Slow down a little: wait a few seconds before the next message');
   const reactFlood = flood(12, 3000);
+  const inviteFlood = flood(10, 60000, 'Too many invites. Wait a minute before inviting more.');
   const createFlood = flood(5, 30000, 'You are opening tables very fast. Wait a few seconds.');
 
   socket.on('hello',(p = {}) => {
@@ -1022,6 +1023,7 @@ io.on('connection', socket => {
 
   socket.on('invite', (p = {}) => {
     if (!token) return;
+    if (inviteFlood()) return;
     const err = sendInvite(token, p.token);
     if (err) toast(err);
   });
