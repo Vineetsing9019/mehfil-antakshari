@@ -379,3 +379,9 @@ b, strong { font-weight: 600; }
 /* 26. Settings sections. */
 .sheet-panel h4.sec { margin: 14px 0 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: left; }
 .sheet-panel h4.sec:first-child { margin-top: 0; }
+
+/* 29. Accessibility: pop-ups take focus without an outline box; animations calm down when asked. */
+.sheet:focus { outline: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

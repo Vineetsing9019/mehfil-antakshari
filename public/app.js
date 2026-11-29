@@ -153,12 +153,20 @@ function toast(msg) {
 }
 function modal(html, { dismiss = true } = {}) {
   S.modalDismiss = dismiss;
-  $('#modal-root').innerHTML = `<div class="scrim" data-scrim><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
+  S.modalReturn = S.modalReturn || document.activeElement;
+  $('#modal-root').innerHTML = `<div class="scrim" data-scrim><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>`;
+  // 29. Focus moves into the pop-up (to its title area), so screen readers and keyboards start there.
+  const sh = $('#modal-root .sheet'), h = sh?.querySelector('h2, h3');
+  if (h) { const id = 'mt' + Date.now(); h.id = id; sh.setAttribute('aria-labelledby', id); }
+  if (!sh?.contains(document.activeElement)) sh?.focus({ preventScroll: true });
 }
 function closeModal() {
   if (S.micTesting) { S.micTesting = false; applyMic(); }
   $('#modal-root').innerHTML = '';
   S.form = null;
+  // Focus goes back to what opened the pop-up.
+  const back = S.modalReturn; S.modalReturn = null;
+  if (back?.isConnected && back.focus) back.focus({ preventScroll: true });
 }
 
 /* ---------- screens ---------- */
@@ -942,6 +950,7 @@ function renderDock() {
   const mic = $('#dock-mic');
   if (mic) {
     mic.classList.toggle('on', !!live);
+    mic.setAttribute('aria-pressed', String(!!live));
     mic.querySelector('span').textContent = S.micDenied ? 'No mic' : live ? 'Mic on' : callMode ? 'Mic off' : 'Muted';
   }
   const cam = $('#dock-cam');
@@ -1632,8 +1641,13 @@ window.addEventListener('online', () => { $('#netbar').textContent = 'Reconnecti
   if (L) L.innerHTML = '<i style="background:var(--gold);box-shadow:0 0 12px var(--gold)"></i><i style="background:var(--pink);box-shadow:0 0 12px var(--pink)"></i><i style="background:var(--teal);box-shadow:0 0 12px var(--teal)"></i><i style="background:var(--saffron);box-shadow:0 0 12px var(--saffron)"></i>'.repeat(Math.max(3, Math.floor(innerWidth / 60)));
 })();
 S.iceReady = fetch('/config').then(r => r.json()).then(c => { S.ice = c.iceServers; }).catch(() => {});
-// Keyboard: Enter or Space on a role="button" element (like the table code) acts like a tap.
+// Keyboard: Escape closes the open sheet or pop-up (not the 16+ question or an invite that is waiting).
+// Enter or Space on a role="button" element (like the table code) acts like a tap.
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (S.sheet) { closeSheet(); return; }
+    if ($('#modal-root .sheet') && S.modalDismiss) { closeModal(); return; }
+  }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[role=button][data-act]')) { e.preventDefault(); e.target.click(); }
 });
 // 16+ only: ask every time Mehfil is opened. Nothing connects until the answer is yes.
