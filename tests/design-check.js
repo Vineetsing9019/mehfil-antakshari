@@ -49,4 +49,8 @@ check('pop-up buttons keep their whole label (no min-width that cuts them off)',
   assert.match(pro, /\.sheet \.row \.btn \{ flex: 1 1 auto; min-width: 0; \}/);
 });
 
+check('light colour scheme and a no-JavaScript message', () => {
+  assert.match(html, /name="color-scheme" content="light"/);
+  assert.match(html, /<noscript><p[^>]*>Mehfil needs JavaScript/);
+});
 console.log(`${passed} design checks passed`);
