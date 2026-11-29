@@ -381,8 +381,9 @@ function renderLobby() {
   const streak = S.me?.streak || 0;
   $('#hello').innerHTML = first ? esc(`Namaste, ${first} 👋`) + (streak >= 2 ? ` <span class="streak">🔥 ${streak} days</span>` : '') : '';
   const d = S.me?.daily, extra = [];
-  if (d) extra.push(d.done ? '<div class="daily done">🎯 Daily challenge done ✓ · new letter tomorrow</div>'
-    : `<button class="daily" data-act="daily">🎯 Daily challenge: sing a <b>${esc(d.letter)}</b> song</button>`);
+  // 22. Daily challenge with the streak counter: what you have, and what tomorrow keeps alive.
+  if (d) extra.push(d.done ? `<div class="daily done">🎯 Daily challenge done ✓ · ${streak >= 1 ? `🔥 ${streak}-day streak, come back tomorrow for ${streak + 1}` : 'new letter tomorrow'}</div>`
+    : `<button class="daily" data-act="daily">🎯 Daily challenge: sing a <b>${esc(d.letter)}</b> song${streak >= 1 ? `<small>🔥 Keep your ${streak}-day streak</small>` : ''}</button>`);
   if ((S.me?.sung || 0) >= 1 && !S.me?.photo && store.get('ak-photo-nudge') !== 'off')
     extra.push('<div class="nudge">📸 Add a photo so friends know you <button class="btn btn-text btn-sm" data-act="edit-profile">Add</button><button class="ico" data-act="nudge-off" aria-label="Not now">✕</button></div>');
   // 17. People you follow, and what they are doing now (up to 2 lines; Join or Invite right there).
