@@ -587,16 +587,19 @@ function openProfile(token) {
       <h3>${esc(p.name)}<span class="aib">AI</span></h3>
       <p class="muted">AI singer${p.city ? ' · 📍 ' + esc(p.city) : ''}</p>
       ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}
-      <p class="muted">Sings original Mehfil songs out loud, with the lyrics on screen.</p>
+      <p class="muted">Shows original Mehfil songs on screen when it is their turn.</p>
       <div class="row">${!busy && !S.sent.has(token) && !S.table ? `<button class="btn btn-primary" data-act="req" data-arg="${esc(token)}">Sing with ${first}</button>` : ''}
         <button class="btn btn-text" data-act="close">Close</button></div>`);
   }
-  modal(`<div class="av" style="width:96px;height:96px;margin:0 auto 10px">${`<img src="${esc(p.photo || dice(p.defaultSeed || 'Mehfil'))}" alt="" style="width:100%;height:100%;object-fit:cover">`}</div>
+  // 18. A cover colour band behind the photo, a stats grid and badges as tiles.
+  const hue = [...String(p.handle || p.name || 'M')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 360;
+  const rate = p.sung ? Math.round(100 * (p.wins || 0) / Math.max(1, p.sung)) : 0;
+  modal(`<div class="pcover" style="--h:${hue}"></div><div class="av pav"><img src="${esc(p.photo || dice(p.defaultSeed || 'Mehfil'))}" alt="" style="width:100%;height:100%;object-fit:cover"></div>
     <h3>${esc(p.name)}${p.verified ? '<span class="tick">✓</span>' : ''}</h3>
     <p class="muted">@${esc(p.handle)}${p.city ? ' · 📍 ' + esc(p.city) : ''}</p>
     ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}
-    <div class="pstats"><div><b>${p.sung ?? 0}</b><span>songs</span></div><div><b>${p.wins ?? 0}</b><span>wins</span></div><div><b>${p.followers ?? 0}</b><span>followers</span></div></div>
-    ${p.badges?.length ? `<div class="badges">${p.badges.map(b => `<span>${esc(b)}</span>`).join('')}</div>` : ''}
+    <div class="pstats"><div><b>${p.sung ?? 0}</b><span>songs</span></div><div><b>${p.wins ?? 0}</b><span>wins</span></div><div><b>${rate}%</b><span>win rate</span></div><div><b>${p.followers ?? 0}</b><span>followers</span></div>${p.streak >= 2 ? `<div><b>🔥 ${p.streak}</b><span>day streak</span></div>` : ''}</div>
+    ${p.badges?.length ? `<div class="badges bgrid">${p.badges.map(b => { const m = /^(.*?)\s*(\S+)$/u.exec(b) || [b, b, '🏅']; return `<span><i>${esc(m[2])}</i>${esc(m[1])}</span>`; }).join('')}</div>` : ''}
     ${p.posts?.length ? `<div class="pgrid">${p.posts.map(u => `<div class="tile"><img src="${esc(u)}" alt="Photo" data-act="lightbox" data-arg="${esc(u)}"></div>`).join('')}</div>` : `<p class="muted">${isMe ? 'Add photos so friends can see you 📸' : 'No photos yet'}</p>`}
     <div class="row">
       ${isMe ? `<button class="btn btn-primary" data-act="edit-profile">Edit profile</button><button class="btn btn-line" data-act="copy-profile">Copy my link</button>`
