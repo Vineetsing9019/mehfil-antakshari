@@ -385,6 +385,15 @@ function renderLobby() {
     : `<button class="daily" data-act="daily">🎯 Daily challenge: sing a <b>${esc(d.letter)}</b> song</button>`);
   if ((S.me?.sung || 0) >= 1 && !S.me?.photo && store.get('ak-photo-nudge') !== 'off')
     extra.push('<div class="nudge">📸 Add a photo so friends know you <button class="btn btn-text btn-sm" data-act="edit-profile">Add</button><button class="ico" data-act="nudge-off" aria-label="Not now">✕</button></div>');
+  // 17. People you follow, and what they are doing now (up to 2 lines; Join or Invite right there).
+  const fol = S.lobby.people.filter(p => p.followed && !p.bot).slice(0, 2);
+  if (fol.length) extra.push('<div class="feed">' + fol.map(p => {
+    const first = esc(String(p.name).split(' ')[0]);
+    const line = p.status === 'free' ? `<b>${first}</b> is online` : p.tableCode ? `<b>${first}</b> is ${p.status === 'playing' ? 'in a game' : 'at a table'}` : `<b>${first}</b> is singing`;
+    const btn = p.status === 'free' ? (S.sent.has(p.token) ? '<span class="pstate">Invited</span>' : `<button class="btn btn-text btn-sm" data-act="req" data-arg="${esc(p.token)}">Invite</button>`)
+      : p.tableCode ? `<button class="btn btn-text btn-sm" data-act="join-tap" data-arg="${esc(p.tableCode)}">Join</button>` : '';
+    return `<div class="feed-row">${av(p)}<span>${line}</span>${btn}</div>`;
+  }).join('') + '</div>');
   $('#home-extra').innerHTML = extra.join('');
   // Open tables: only shown when there are some.
   // 8. No open tables: a friendly line with a way to start one, never an empty box.

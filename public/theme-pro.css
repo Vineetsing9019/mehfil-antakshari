@@ -344,3 +344,10 @@ b, strong { font-weight: 600; }
 .ring .track { stroke: var(--line) !important; }
 .chipletter { background: var(--accent-soft) !important; color: var(--accent) !important; }
 .micsay { background: var(--panel) !important; border: 1px solid var(--line) !important; }
+
+/* 17. Following: what the people you follow are doing now. */
+.feed { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.feed-row { display: flex; align-items: center; gap: 8px; font-size: var(--fs-s); }
+.feed-row span { flex: 1; min-width: 0; }
+.feed-row .av { width: 28px !important; height: 28px !important; }
+.feed-row .btn { min-height: 32px; }
