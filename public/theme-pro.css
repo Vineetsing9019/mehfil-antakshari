@@ -332,9 +332,15 @@ b, strong { font-weight: 600; }
 .pod { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 92px; }
 .pod b { font-size: var(--fs-s); max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pod small { color: var(--muted); font-size: 12px; }
-.pod span { width: 100%; display: grid; place-items: center; border-radius: 10px 10px 0 0; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 20px; }
-.pod.p1 span { height: 64px; background: var(--accent); color: #fff; }
-.pod.p2 span { height: 44px; }
-.pod.p3 span { height: 30px; }
+.pod > span:last-child { width: 100%; display: grid; place-items: center; border-radius: 10px 10px 0 0; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 20px; }
+.pod.p1 > span:last-child { height: 64px; background: var(--accent); color: #fff; }
+.pod.p2 > span:last-child { height: 44px; }
+.pod.p3 > span:last-child { height: 30px; }
 .pod .av { width: 48px !important; height: 48px !important; }
 .pod.p1 .av { width: 60px !important; height: 60px !important; border: 2px solid var(--accent) !important; }
+/* Stage ring, letter chip and the say-it mic: the accent colour, not the old gold and pink. */
+.ring .prog { stroke: var(--accent) !important; }
+.ring.low .prog { stroke: var(--pink) !important; }
+.ring .track { stroke: var(--line) !important; }
+.chipletter { background: var(--accent-soft) !important; color: var(--accent) !important; }
+.micsay { background: var(--panel) !important; border: 1px solid var(--line) !important; }
