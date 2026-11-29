@@ -192,3 +192,16 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent) !importa
 /* Bottom dock: white bar with a hairline (it was a dark purple glass panel). */
 .dock { background: rgba(255, 255, 255, 0.96) !important; border: 1px solid var(--line) !important; }
 .vtile span { background: rgba(23, 26, 35, 0.6) !important; color: #fff; }
+
+/* New badge: a small white note at the top (it was a dark purple box over the turn buttons). */
+.badgepop {
+  top: calc(12px + env(safe-area-inset-top)) !important; bottom: auto !important;
+  flex-direction: row !important; gap: 10px !important; padding: 10px 16px !important;
+  background: var(--panel) !important; border: 1px solid var(--line) !important; border-radius: 999px !important;
+  box-shadow: 0 8px 24px rgba(16, 24, 40, 0.14) !important; color: var(--text);
+}
+.badgepop span { font-size: 24px !important; }
+.badgepop b { color: var(--accent) !important; font-size: 12px !important; }
+.badgepop small { font-size: 14px !important; color: var(--text); }
+/* Lives: soft rose hearts instead of plain black. */
+.hearts { color: var(--pink); }

@@ -66,4 +66,9 @@ check('one unexpected error does not stop the server', () => {
   const server = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
   assert.match(server, /process\.on\('uncaughtException'/);
 });
+check('new-badge note is white and at the top; hearts are rose, not black', () => {
+  assert.match(pro, /.badgepop {[^}]*background: var(--panel)/);
+  assert.match(pro, /.hearts { color: var(--pink); }/);
+});
+
 console.log(`${passed} design checks passed`);
