@@ -279,3 +279,6 @@ b, strong { font-weight: 600; }
   .scrim, .sheet-scrim, .agegate { background: rgba(0, 0, 0, 0.6) !important; }
   img.qr { background: #fff; border-radius: 8px; padding: 6px; }
 }
+
+/* 8. Friendly empty states: one quiet line and a way forward. */
+.empty-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: var(--fs-s); }

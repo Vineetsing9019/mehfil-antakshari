@@ -61,7 +61,7 @@ const check = (name, ok, detail = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}
   check('greets by first name', (await A.$eval('#hello', e => e.textContent)) === 'Namaste, Asha 👋');
   const prim = await visiblePrimaries(A);
   check('lobby has exactly one primary button', prim.length === 1, prim.join(' | '));
-  check('Open tables box only when there are tables', await A.evaluate(() => document.querySelector('#tables-card').hidden === !document.querySelector('#lobby-tables').children.length));
+  check('Open tables box shows tables, or a friendly empty line with Start one', await A.evaluate(() => !!document.querySelector('#lobby-tables .tcard, #lobby-tables .empty-line [data-act=start-game]')));
   check('code box is behind "Have a table code?"', await A.$eval('#code-form', e => e.hidden));
   const ai = await A.$$eval('#ai-people .story', els => els.filter(e => e.querySelector('.aib')).length);
   check('singers are one row of round avatars, AI singers marked AI', ai === 20, `${ai} AI`);

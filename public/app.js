@@ -386,8 +386,11 @@ function renderLobby() {
     extra.push('<div class="nudge">📸 Add a photo so friends know you <button class="btn btn-text btn-sm" data-act="edit-profile">Add</button><button class="ico" data-act="nudge-off" aria-label="Not now">✕</button></div>');
   $('#home-extra').innerHTML = extra.join('');
   // Open tables: only shown when there are some.
-  $('#tables-card').hidden = !S.lobby.tables.length;
-  $('#lobby-tables').innerHTML = S.lobby.tables.slice(0, 1).map(tableCard).join('')
+  // 8. No open tables: a friendly line with a way to start one, never an empty box.
+  $('#tables-card').hidden = !S.ready && !S.lobby.tables.length;
+  $('#lobby-tables').innerHTML = !S.lobby.tables.length
+    ? '<div class="empty-line"><span>No open tables right now.</span><button class="btn btn-text btn-sm" data-act="start-game">Start one</button></div>'
+    : S.lobby.tables.slice(0, 1).map(tableCard).join('')
     + (S.lobby.tables.length > 1 ? `<button class="btn btn-text btn-sm" data-act="all-tables">See all ${S.lobby.tablesTotal || S.lobby.tables.length} tables</button>` : '');
   // Real people and AI singers are always in separate rows.
   const humans = S.lobby.people.filter(p => !p.bot), ais = S.lobby.people.filter(p => p.bot);
@@ -1239,7 +1242,7 @@ const ACT = {
     $('#find-btn').textContent = f.hidden ? '🔍 Find a friend' : 'Close';
     if (!f.hidden) { renderFindList(); $('#find-q').focus(); }
   },
-  'all-tables': () => modal(`<h3>Open tables</h3><div class="tlist">${S.lobby.tables.map(tableCard).join('')}</div><div class="row"><button class="btn btn-text btn-sm" data-act="close">Close</button></div>`),
+  'all-tables': () => modal(`<h3>Open tables</h3><div class="tlist">${S.lobby.tables.map(tableCard).join('') || '<p class="muted">No open tables right now. Start one from home.</p>'}</div><div class="row"><button class="btn btn-text btn-sm" data-act="close">Close</button></div>`),
   req: arg => { send('invite', { token: arg }); S.sent.add(arg); closeModal(); if (!S.table) renderLobby(); else renderInviteList(); },
   'pick-letter': () => modal(`<h3>Next letter</h3><p>Pick the letter the next singer starts with.</p>
     <div class="az">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => `<button class="chip ${S.pickedLetter === l ? 'on' : ''}" data-act="set-letter" data-arg="${l}">${l}</button>`).join('')}</div>
