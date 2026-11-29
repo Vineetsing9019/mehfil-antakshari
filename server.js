@@ -70,7 +70,8 @@ const DEFAULT_TURN = [{ urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.m
 const EXTRA_ICE = (() => { try { return process.env.ICE_SERVERS ? JSON.parse(process.env.ICE_SERVERS) : DEFAULT_TURN; } catch { return DEFAULT_TURN; } })();
 // Health check for the host (Render pings it): cheap, no data, never cached.
 const STARTED = Date.now();
-app.get('/healthz', (req, res) => res.set('Cache-Control', 'no-store').json({ ok: true, uptimeSec: Math.round((Date.now() - STARTED) / 1000) }));
+const VERSION = (process.env.RENDER_GIT_COMMIT || 'dev').slice(0, 7);
+app.get('/healthz', (req, res) => res.set('Cache-Control', 'no-store').json({ ok: true, version: VERSION, uptimeSec: Math.round((Date.now() - STARTED) / 1000), online: live.size, tables: tables.size }));
 app.get('/config',(req, res) => res.json({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, ...EXTRA_ICE] }));
 
 const httpServer = http.createServer(app);
