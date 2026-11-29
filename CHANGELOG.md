@@ -2,6 +2,14 @@
 
 Newest first. Every change is also in the [commit history](https://github.com/Vineetsing9019/mehfil-antakshari/commits/main).
 
+## 29 November 2026
+
+- **AI singers no longer sing out loud**: their song shows on screen instead.
+- **30 polish changes**: welcome cards, loading placeholders, sliding screens, one icon set, one type scale, bigger tap targets, dark mode that follows your phone, friendly empty screens.
+- **In the game**: a timer ring around the singer, a big "Your turn" card, a bigger start letter, confetti for your song, reactions with names, a Next up row, a 3-2-1 countdown and a results podium.
+- **Social**: a Following feed, new profiles (cover colour, stats, badge tiles), a weekly and all-time leaderboard, a Friends only switch in the waiting room, a new share picture, streaks on the daily challenge, and other tables offered when one is full.
+- **Trust and polish**: Block asks first, Report thanks you, a reconnecting spinner, settings in sections, Add to home screen, tap vibration, keyboard and screen-reader fixes, and a faster first load.
+
 ## 28 November 2026
 
 - **Ready for 1,000 singers at once** (new load test, node tests/load-test.js 1000): all sign up in about 2 s and get a seat; before, 200 singers already took up to 32 s and most never got a table.
