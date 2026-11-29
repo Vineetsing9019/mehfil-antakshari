@@ -375,3 +375,7 @@ b, strong { font-weight: 600; }
 .netbar.ok { background: var(--teal) !important; color: #fff !important; }
 .netbar .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* 26. Settings sections. */
+.sheet-panel h4.sec { margin: 14px 0 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: left; }
+.sheet-panel h4.sec:first-child { margin-top: 0; }

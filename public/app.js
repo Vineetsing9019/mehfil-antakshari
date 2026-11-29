@@ -1019,15 +1019,19 @@ function renderSheet() {
     updateVoiceStatus();
     return;
   }
+  // 26. Settings in clear sections: Invite, Sound, Table and game.
   title.textContent = '⚙ Settings';
-  body.innerHTML = `<div class="set-share">
+  body.innerHTML = `<h4 class="sec">Invite</h4><div class="set-share">
       <button class="btn btn-line btn-sm" data-act="share-wa">${navigator.share ? 'Share link' : 'Share on WhatsApp'}</button>
       <button class="btn btn-line btn-sm" data-act="copy">Copy link</button>
       <button class="btn btn-line btn-sm" data-act="qr">QR code</button>
+    </div>
+    <h4 class="sec">Sound</h4><div class="set-share">
       <button class="btn btn-line btn-sm" data-act="mic-test">🎙 Mic check</button>
       <button class="btn btn-line btn-sm" data-act="music">${S.amb ? '🔇 Music off' : '🎵 Music on'}</button>
     </div>
     <label class="switch">Sounds <input type="checkbox" ${S.sfx ? 'checked' : ''} data-act="sfx" aria-label="Sounds"></label>
+    <h4 class="sec">Table and game</h4>
     ${settingsHtml(v)}
     <button class="btn btn-text btn-block" data-act="leave" style="margin-top:14px">Leave table</button>`;
 }
