@@ -28,7 +28,7 @@ own songs, lyrics lighting up line by line.
 - **Find a friend.** Search a name on home, then invite them or join their open table.
 - **Play with friends.** Share a table link on WhatsApp (or a QR code in the same room). Everyone talks like a call, and anyone can turn on video (WebRTC).
 - **Fair and fun.** The table votes on every song. Lives, points, a fast-answer bonus, hints, teams, themes (90s, actor, tune), Hindi and Marathi letters.
-- **AI singers.** 20 singers with their own voices sing 101 original songs (verse and chorus), clearly marked AI. Easy, Normal or Hard.
+- **AI singers.** 20 AI singers play with you and show their songs on screen (101 original songs, verse and chorus), clearly marked AI. Easy, Normal or Hard. They do not sing out loud.
 - **Your turn is easy.** Type or say the song name; the next letter is worked out for you, or pick any letter A to Z.
 - **Rewards.** Points pop-ups, badges, a daily challenge letter, day streaks, a weekly leaderboard and a shareable result picture.
 - **Safe by default.** For ages 16 and up (asked every time the app opens), link-only tables, mute one person, block and report, and a bad-word filter that leaves real names alone.
@@ -42,7 +42,7 @@ What changed and when: [CHANGELOG.md](CHANGELOG.md). How it works inside, and th
 |------|------|
 | Server | Node.js, Express, Socket.IO (real-time game state), compression, qrcode |
 | Voice and video | WebRTC peer-to-peer audio and video between players, STUN/TURN for mobile data |
-| Browser app | Plain JavaScript, HTML and CSS (no framework), Web Audio, Web Speech (AI voices and "say the song"), Canvas (result picture), View Transitions |
+| Browser app | Plain JavaScript, HTML and CSS (no framework), Web Audio, Web Speech ("say the song" with your mic), Canvas (result picture), View Transitions |
 | App features | Service worker (instant reopen and offline), web app manifest (install on phones) |
 | Tests | 94 server acceptance checks and 8 design checks (`npm test`), 163 end-to-end checks in headless Chrome with Puppeteer (`npm run e2e`), including a two-person video call |
 
@@ -72,7 +72,6 @@ npm run e2e        # end-to-end checks in headless Chrome (start the server firs
 
 ## Honest limits
 
-- AI singers **speak** their lyrics with the device's own voices; real sung audio needs a paid singing service.
 - The free host sleeps after 15 minutes without visitors (the next visit waits about 30 seconds) and resets saved profiles on restart.
 - Voice on mobile data uses a free public relay; a launch needs its own.
 
