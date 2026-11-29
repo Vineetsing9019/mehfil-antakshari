@@ -448,6 +448,9 @@ async function main() {
     const W = await person('Wasim', { handle: 'wasim' });
     const wh = await new Promise(res => { W.s.once('profile:saved', d => res(d.handle)); W.s.emit('profile:update', { name: 'Admin', handle: 'admin' }); });
     check('@admin cannot be taken (gets admin2)', wh === 'admin2', wh);
+    for (let i = 0; i < 12; i++) W.s.emit('profile:update', { name: 'Wasim', handle: 'wasim' });
+    await wait(400);
+    check('profile saves: at most 10 a minute, with one note', W.toasts.filter(t => t.includes('changing your profile again')).length === 1);
     // @more-checks
     Z.s.close(); Y.s.close();
 
