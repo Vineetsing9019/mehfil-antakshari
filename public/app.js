@@ -36,9 +36,8 @@ const S = {
   peers: new Map(), local: null, micPromise: null, micDenied: false, micOn: false,
   actx: null, amb: null, analysers: new Map(), form: null, modalDismiss: true,
   pendingCode: null, pendingHandle: null, sheet: null, unread: 0,
-  aiVoice: true, lyricIdx: -1, pickedLetter: null, saidTurn: '',
+  lyricIdx: -1, pickedLetter: null, saidTurn: '',
 };
-S.aiVoice = store.get('ak-aivoice') !== 'off';
 S.sfx = store.get('ak-sfx') !== 'off';
 S.muted = new Set();
 
@@ -76,76 +75,7 @@ function chime(freqs) {
     });
   } catch { /* no audio */ }
 }
-// A short made-up tune for a bot singer (not a recording).
-function hum(seed) {
-  if (!S.sfx) return;
-  try {
-    const ctx = audioCtx(), notes = [261.6, 293.7, 329.6, 392, 440, 523.3];
-    let i = 0;
-    for (let k = 0; k < 8; k++) {
-      i = (i + (String(seed).charCodeAt(k % String(seed).length) % 3) + 1) % notes.length;
-      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + k * .32;
-      o.type = 'triangle'; o.frequency.value = notes[i]; o.connect(g).connect(ctx.destination);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.05, t + .03); g.gain.exponentialRampToValueAtTime(.001, t + .3);
-      o.start(t); o.stop(t + .32);
-    }
-  } catch { /* no audio */ }
-}
-// 20 AI singer voices, one per singer (the server sends the number). Each is a pitch, a speed and which of
-// the device's own voices to use, so it costs nothing. Female singers sit higher, male singers lower.
-const VOICES = [
-  { p: 1.22, r: 0.92, n: 0 }, { p: 0.78, r: 0.90, n: 0 }, { p: 1.10, r: 0.96, n: 1 }, { p: 0.88, r: 0.94, n: 1 },
-  { p: 1.32, r: 0.88, n: 2 }, { p: 0.70, r: 0.86, n: 2 }, { p: 1.16, r: 0.84, n: 3 }, { p: 0.95, r: 0.98, n: 3 },
-  { p: 1.28, r: 0.95, n: 1 }, { p: 0.82, r: 0.97, n: 4 }, { p: 1.05, r: 0.90, n: 4 }, { p: 0.74, r: 0.92, n: 1 },
-  { p: 1.38, r: 0.93, n: 0 }, { p: 0.90, r: 0.85, n: 2 }, { p: 1.14, r: 1.00, n: 2 }, { p: 0.66, r: 0.95, n: 3 },
-  { p: 1.25, r: 0.86, n: 3 }, { p: 0.86, r: 1.00, n: 0 }, { p: 1.08, r: 0.94, n: 4 }, { p: 0.80, r: 0.88, n: 4 },
-];
-const FEMALE_VOICE = /female|woman|zira|heera|kalpana|swara|neerja|aditi|veena|lekha|kajal|samantha|susan|hazel|libby|sonia|google हिन्दी|google us english|google uk english female/i;
-const MALE_VOICE = /\bmale\b|\bman\b|ravi|hemant|madhur|prabhat|rishi|david|mark|george|daniel|ryan|guy|google uk english male/i;
-// Picks one of the device's voices for the song's language, the singer's gender first.
-function pickVoice(lang, g, n) {
-  const langs = lang === 'en' ? ['en-in', 'en-gb', 'en-us', 'en'] : ['hi-in', 'mr-in', 'en-in', 'en-gb', 'en-us'];
-  const rank = v => { const i = langs.findIndex(l => v.lang.replace('_', '-').toLowerCase().startsWith(l)); return i < 0 ? 99 : i; };
-  const pool = (window.speechSynthesis?.getVoices() || []).filter(v => rank(v) < 99).sort((a, b) => rank(a) - rank(b));
-  const isF = v => FEMALE_VOICE.test(v.name), isM = v => !isF(v) && MALE_VOICE.test(v.name);
-  const same = pool.filter(g === 'm' ? isM : isF);
-  const list = same.length ? same : pool;
-  return list.length ? list[n % list.length] : null;
-}
-// A bot "sings" its lyrics in its own voice. Each line moves up or down a little, so it sounds sung, not read.
-function speakSong(song, botToken) {
-  const synth = window.speechSynthesis;
-  if (!synth || !window.SpeechSynthesisUtterance) return hum(botToken);
-  const h = [...String(botToken)].reduce((a, c) => a + c.charCodeAt(0), 0);
-  const vp = VOICES[(Number.isInteger(song.voice) ? song.voice : h) % VOICES.length];
-  const voice = pickVoice(song.lang, song.g || (h % 2 ? 'm' : 'f'), vp.n);
-  const tune = [1, 1.07, 0.97, 1.04];
-  // Speak one line at a time, starting the next only when the last one ends. Queuing every line at once
-  // makes some voices buzz or click between lines.
-  const id = ++S.singId;
-  const lines = [...(song.sing || song.lines)];
-  let k = 0;
-  const sayNext = () => {
-    if (id !== S.singId || !lines.length) return;
-    const idx = k++;
-    const u = new SpeechSynthesisUtterance(lines.shift());
-    // Karaoke: light up the line being sung.
-    u.onstart = () => { if (id === S.singId) { S.lyricIdx = idx; highlightLyric(); } };
-    if (voice) { u.voice = voice; u.lang = voice.lang; }
-    u.pitch = Math.max(0.1, Math.min(2, vp.p * tune[idx % tune.length]));
-    u.rate = vp.r;
-    u.volume = 1;
-    S.utter = u;   // keep a reference so the browser does not drop it mid-line
-    u.onend = () => setTimeout(sayNext, 300);
-    u.onerror = () => setTimeout(sayNext, 300);
-    synth.speak(u);
-  };
-  sayNext();
-}
-// Browsers load their voice list late; ask early so the first song already has the right voice.
-window.speechSynthesis?.getVoices();
-window.speechSynthesis?.addEventListener?.('voiceschanged', () => window.speechSynthesis.getVoices());
-// The lyric box shows the 4 lines being sung now (verse, then chorus), with the current line lit.
+// The lyric box shows the AI singer's song: its title and first 4 lines (AI singers do not sing out loud, 29 Nov 2026).
 function lyricBox(v) {
   const all = v.botSing.sing || v.botSing.lines;
   const pos = Math.max(0, S.lyricIdx);
@@ -153,15 +83,6 @@ function lyricBox(v) {
   const part = start === 0 ? '' : start === 4 ? 'Chorus' : 'Chorus again';
   return '<div class="lyric-title">🎵 ' + esc(v.botSing.title) + (part ? ' · ' + part : '') + '</div>'
     + all.slice(start, start + 4).map((l, i) => '<span class="' + (start + i === S.lyricIdx ? 'on' : '') + '">' + esc(l) + '</span>').join('');
-}
-function highlightLyric() {
-  const box = $('#t-stage .lyric');
-  if (box && S.table?.botSing) box.innerHTML = lyricBox(S.table);
-}
-// 58. Soft tanpura and dholak under an AI singer's voice, only while it sings (and only with sounds on).
-function musicBed(on) {
-  if (on && S.sfx && !S.amb) { startAmbience(); S.bedOn = true; }
-  else if (!on && S.bedOn) { S.bedOn = false; if (store.get('ak-music') !== 'on') stopAmbience(); }
 }
 // 62. A short tick for the last 5 seconds of your turn.
 function tickSound() {
@@ -411,8 +332,7 @@ function leaveLocal() {
   closeAllPeers();
   if (S.camOn) camOff(false);
   syncVideos();
-  S.singId++; window.speechSynthesis?.cancel(); S.lyricIdx = -1;
-  S.bedOn = false;
+  S.lyricIdx = -1;
   stopAmbience();
   S.seenTrail = undefined;
   if (S.local) { S.local.getTracks().forEach(t => t.stop()); S.local = null; S.micPromise = null; }
@@ -699,13 +619,6 @@ function renderTable() {
     const botNow = v.members.find(m => m.token === v.turn)?.bot;
     S.singId++;   // stop any line that is still waiting to be spoken
     S.lyricIdx = -1;
-    window.speechSynthesis?.cancel();
-    musicBed(!!(botNow && v.botSing && S.aiVoice));
-    if (botNow && v.botSing && S.aiVoice) speakSong(v.botSing, v.turn);
-    else if (v.botSong && botNow && S.aiVoice) hum(v.botSong);
-  }
-  if (v.verifying && v.members.find(m => m.token === v.verifying.singer)?.bot && S.bedOn) {
-    musicBed(false); S.singId++; window.speechSynthesis?.cancel();
   }
   // 61. My song was just accepted: show the points.
   if (S.seenTrail !== undefined && v.trail.length > S.seenTrail) {
@@ -1022,7 +935,6 @@ function renderSheet() {
       <button class="btn btn-line btn-sm" data-act="mic-test">🎙 Mic check</button>
       <button class="btn btn-line btn-sm" data-act="music">${S.amb ? '🔇 Music off' : '🎵 Music on'}</button>
     </div>
-    <label class="switch">AI singers sing out loud <input type="checkbox" ${S.aiVoice ? 'checked' : ''} data-act="ai-voice" aria-label="AI voice"></label>
     <label class="switch">Sounds <input type="checkbox" ${S.sfx ? 'checked' : ''} data-act="sfx" aria-label="Sounds"></label>
     ${settingsHtml(v)}
     <button class="btn btn-text btn-block" data-act="leave" style="margin-top:14px">Leave table</button>`;
@@ -1335,7 +1247,7 @@ const ACT = {
         <p>We'd love to sing with you when you turn 16. Until then, keep singing with your family and friends. The stage will be waiting! 🎶</p>
       </div>`;
   },
-  'skip-bot': () => { S.singId++; window.speechSynthesis?.cancel(); musicBed(false); send('turn:skipbot'); },
+  'skip-bot': () => send('turn:skipbot'),
   rematch: () => { send('rematch'); closeModal(); },
   daily: () => send('table:quick', { daily: true }),
   'nudge-off': () => { store.set('ak-photo-nudge', 'off'); renderLobby(); },
@@ -1345,7 +1257,7 @@ const ACT = {
     if (S.muted.has(arg)) { S.muted.delete(arg); toast(`You can hear ${name} again`); } else { S.muted.add(arg); toast(`${name} is muted for you only`); }
     applyMuting(); renderSheet();
   },
-  sfx: () => { S.sfx = !S.sfx; store.set('ak-sfx', S.sfx ? 'on' : 'off'); if (!S.sfx) musicBed(false); },
+  sfx: () => { S.sfx = !S.sfx; store.set('ak-sfx', S.sfx ? 'on' : 'off'); },
   qr: () => {
     const c = S.table?.code; if (!c) return;
     closeSheet();
@@ -1362,11 +1274,6 @@ const ACT = {
     };
     r.onerror = () => toast("Couldn't hear the song name. Try again or type it.");
     try { r.start(); toast('Say the song name…'); } catch { /* already listening */ }
-  },
-  'ai-voice': () => {
-    S.aiVoice = !S.aiVoice;
-    store.set('ak-aivoice', S.aiVoice ? 'on' : 'off');
-    if (!S.aiVoice) { S.singId++; window.speechSynthesis?.cancel(); }
   },
   'share-result': () => {
     const v = S.table; if (!v) return;

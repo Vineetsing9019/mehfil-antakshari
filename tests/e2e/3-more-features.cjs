@@ -92,17 +92,15 @@ const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'}  $
   // AI singer's turn: music bed, Skip for the host
   let botTurn = false;
   for (let i = 0; i < 30 && !botTurn; i++) { await wait(200); botTurn = !!(await A.$('#t-stage .lyric')); }
-  check('AI singer starts singing', botTurn);
+  check('AI singer shows its song on screen', botTurn);
   await wait(1500);
-  const spokenBefore = await A.evaluate(() => window.__spoken.length);
-  check('its lines are spoken', spokenBefore >= 1, String(spokenBefore));
+  // AI singers have no voice since 29 Nov 2026 (the robot voice sounded bad): the song only shows.
+  check('AI singers never speak out loud', (await A.evaluate(() => window.__spoken.length)) === 0);
   check('host sees Skip ⏭', !!(await A.$('[data-act=skip-bot]')));
   const ambOn = await A.evaluate(() => [...document.querySelectorAll('*')].length > 0); // page alive
   await A.$eval('[data-act=skip-bot]', e => e.click());
   await wait(1500);
-  const spokenAfter = await A.evaluate(() => window.__spoken.length);
-  const speaking = await A.evaluate(() => window.speechSynthesis.speaking);
-  check('Skip stops the AI singer at once', !speaking && spokenAfter <= spokenBefore + 1, `spoken ${spokenBefore}→${spokenAfter}, speaking ${speaking}`);
+  check('Skip moves past the AI singer', !(await A.$('[data-act=skip-bot]')) || !(await A.$('#t-stage .lyric')));
 
   // Settings: AI level, sounds, QR
   await A.$eval('[data-act=sheet][data-arg=settings]', e => e.click());
@@ -151,18 +149,12 @@ const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'}  $
   }
   await A.$eval('[data-act=sheet-close]', e => e.click()).catch(() => {});
 
-  // Leave while an AI singer is singing: everything stops at once
-  let singing = false;
-  for (let i = 0; i < 120 && !singing; i++) { await wait(250); singing = !!(await A.$('#t-stage .lyric')) && await A.evaluate(() => window.speechSynthesis.speaking); }
+  // Leave during an AI singer's turn: back home, and still nothing spoken.
   await A.$eval('.t-btns [data-act=leave]', e => e.click());
   await wait(200);
   if (await A.$('#modal-root [data-act=leave-yes]')) await A.$eval('#modal-root [data-act=leave-yes]', e => e.click());
   await wait(1200);
-  const after = await A.evaluate(() => ({ speaking: window.speechSynthesis.speaking, pending: window.speechSynthesis.pending, lobby: !document.querySelector('#screen-lobby').hidden }));
-  const spokenAt = await A.evaluate(() => window.__spoken.length);
-  await wait(3000);
-  const spokenLater = await A.evaluate(() => window.__spoken.length);
-  check('after Leave, the AI singer stops at once', after.lobby && !after.speaking && !after.pending && spokenLater === spokenAt, JSON.stringify(after) + ` lines ${spokenAt}→${spokenLater}`);
+  check('after Leave: home, and no AI voice at any point', !(await A.$eval('#screen-lobby', e => e.hidden)) && (await A.evaluate(() => window.__spoken.length)) === 0);
 
   // Game over: recap, rematch for a non-host, share sheet
   const H = await make('H');

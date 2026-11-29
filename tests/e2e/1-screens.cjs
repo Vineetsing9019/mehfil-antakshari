@@ -133,13 +133,13 @@ const check = (name, ok, detail = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}
   check('circle text is short (no song title squeezed inside)', !centerText.includes('“'), centerText);
   await wait(2500);
   const lit = await A.$$eval('#t-stage .lyric span.on', els => els.length);
-  check('a lyric line lights up as it is sung (needs speech in this browser)', lit === 1, `${lit} lit`);
+  check('the AI song shows its lines, none lit (no voice to follow)', lit === 0, `${lit} lit`);
   await A.screenshot({ path: OUT + '5-bot-sings.png' });
 
   // 6. Settings and leaving mid-game
   await A.$eval('[data-act=sheet][data-arg=settings]', e => e.click());
   await wait(400);
-  check('Settings has the AI voice switch', !!(await A.$('[data-act=ai-voice]')));
+  check('Settings has no AI voice switch (AI singers never speak)', !(await A.$('[data-act=ai-voice]')));
   await A.screenshot({ path: OUT + '6-settings.png' });
   await A.$eval('[data-act=sheet-close]', e => e.click());
   await wait(200);
