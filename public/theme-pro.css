@@ -364,3 +364,6 @@ b, strong { font-weight: 600; }
 .bgrid i { font-style: normal; font-size: 22px; }
 
 .tabs { display: flex; gap: 6px; margin: 4px 0 10px; }
+
+/* 20. Friends-only switch right in the host's waiting room. */
+.privchip { margin-top: 10px; }
