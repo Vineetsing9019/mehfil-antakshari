@@ -453,6 +453,8 @@ async function main() {
     check('profile saves: at most 10 a minute, with one note', W.toasts.filter(t => t.includes('changing your profile again')).length === 1);
     const nf = await getText('/no-such-page');
     check('unknown address: a friendly 404 with a link home', nf.status === 404 && nf.body.includes('Open Mehfil') && !nf.body.includes('Cannot GET'));
+    const bad = await getText('/p/%zz/photo');
+    check('a broken address: short message, no code details', bad.status === 400 && !bad.body.includes('node_modules') && !/at \w+ \(/.test(bad.body), bad.body.slice(0, 60));
     // @more-checks
     Z.s.close(); Y.s.close();
 

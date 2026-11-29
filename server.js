@@ -1104,6 +1104,13 @@ io.on('connection', socket => {
 // Any other address: a friendly page with a way back, not Express's "Cannot GET".
 app.use((req, res) => res.status(404).type('html').send('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Not found · Mehfil</title><body style="font-family:Poppins,system-ui,sans-serif;background:#f5f6fa;color:#171a23;display:grid;place-items:center;min-height:90vh;text-align:center"><div><h1 style="font-size:24px">This page is not here</h1><p style="color:#5d6475">The link may be old or mistyped.</p><a href="/" style="display:inline-block;margin-top:12px;padding:12px 22px;border-radius:999px;background:#3c4fd6;color:#fff;text-decoration:none;font-weight:600">Open Mehfil</a></div></body>'));
 
+// Errors: a short message for the visitor; details stay in the server log.
+app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+  const status = err.status || err.statusCode || 500;
+  if (status >= 500) console.error('Request failed:', err.message);
+  res.status(status).type('text').send(status >= 500 ? 'Something went wrong. Please try again.' : 'Bad request');
+});
+
 // Lobby invites are answered by bots automatically (see sendInvite).
 const lanIps = Object.values(os.networkInterfaces()).flat()
   .filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address);
