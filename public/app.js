@@ -212,8 +212,22 @@ function flushOutbox() {
   const queued = S.outbox.splice(0);
   queued.forEach(args => socket.emit(...args));
 }
-socket.on('connect', () => { $('#netbar').hidden = true; socket.emit('hello', { token: S.token }); });
-socket.on('disconnect', () => { S.ready = false; $('#netbar').hidden = false; });
+// 25. Connection: a spinner while reconnecting, then "Back online" for a moment. Your seat is kept by the server.
+socket.on('connect', () => {
+  const bar = $('#netbar');
+  if (S.wasDown) {
+    bar.textContent = 'Back online ✓'; bar.classList.add('ok'); bar.hidden = false;
+    setTimeout(() => { bar.hidden = true; bar.classList.remove('ok'); }, 1500);
+  } else bar.hidden = true;
+  S.wasDown = false;
+  socket.emit('hello', { token: S.token });
+});
+socket.on('disconnect', () => {
+  S.ready = false; S.wasDown = true;
+  const bar = $('#netbar');
+  bar.innerHTML = '<span class="spin" aria-hidden="true"></span>' + (navigator.onLine ? (S.table ? 'Reconnecting… your seat is kept' : 'Reconnecting…') : "You're offline. Mehfil will reconnect when you're back.");
+  bar.classList.remove('ok'); bar.hidden = false;
+});
 socket.on('me', m => {
   setTimeout(flushOutbox, 0);
   S.me = m.profile; S.named = m.named;
