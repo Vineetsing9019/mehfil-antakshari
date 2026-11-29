@@ -398,7 +398,10 @@ function renderLobby() {
   $('#stories').innerHTML = humans.length
     ? humans.slice(0, 30).map(storyHtml).join('')
     : '<p class="muted">No friends online right now. Use "Play with friends" to invite one.</p>';
-  $('#ai-people').innerHTML = [...humans.slice(0, 30), ...ais].map(storyHtml).join('');
+  // 2. Until the server's first list arrives, grey placeholder circles hold the row's place (no blank gap).
+  const row = [...humans.slice(0, 30), ...ais];
+  $('#ai-people').innerHTML = row.length ? row.map(storyHtml).join('')
+    : !S.ready ? '<span class="skel-story"></span>'.repeat(6) : '<p class="muted">No singers online yet.</p>';
   renderFindList();
 }
 // Find a friend on home: people online whose name or @username matches. Free: Invite. At an open table: Join.

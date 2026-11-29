@@ -220,3 +220,8 @@ input:focus, textarea:focus, select:focus { border-color: var(--accent) !importa
 .intro-dots button { width: 24px; height: 24px; border: 0; background: none; padding: 0; cursor: pointer; position: relative; }
 .intro-dots button::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: var(--line); transition: background .2s, transform .2s; }
 .intro-dots button.on::after { background: var(--accent); transform: scale(1.25); }
+
+/* 2. Loading placeholders: soft grey shapes that shimmer until the list arrives. */
+.skel-story { flex: 0 0 auto; width: 60px; height: 82px; border-radius: 12px; display: inline-block;
+  background: linear-gradient(90deg, var(--line) 0%, var(--bg) 50%, var(--line) 100%); background-size: 200% 100%; animation: skel 1.2s linear infinite; }
+@keyframes skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
