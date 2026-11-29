@@ -277,7 +277,14 @@ socket.on('badge', b => {
   chime([659, 784, 988, 1319]);
 });
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installPrompt = e; });
-socket.on('toast', toast);
+// 23. A full table: offer the other open tables (or Play now) instead of a dead end.
+socket.on('toast', m => {
+  if (S.table || !/full|Too many listeners/i.test(String(m))) return toast(m);
+  const others = S.lobby.tables.filter(t => t.count < t.max).slice(0, 4);
+  modal(`<h3>That table is full</h3><p class="muted">${esc(m)}. Try another table, or start playing now.</p>
+    ${others.length ? `<div class="tlist">${others.map(tableCard).join('')}</div>` : ''}
+    <div class="row"><button class="btn btn-primary" data-act="quick-play-close">▶ Play now</button><button class="btn btn-text" data-act="close">Close</button></div>`);
+});
 socket.on('invite', inv => {
   S.invites.push(inv);
   if (S.invites.length === 1) renderInvite();
@@ -1279,6 +1286,7 @@ function joinCode(code) {
 }
 const ACT = {
   'quick-play': () => send('table:quick'),
+  'quick-play-close': () => { closeModal(); send('table:quick'); },
   'start-game': () => send('table:create', { type: 'game' }),
   'start-jam': () => send('table:create', { type: 'jam' }),
   'add-bot': () => send('table:addbot'),
