@@ -173,6 +173,8 @@ function show(id) {
   if (was && was !== id && was !== 'boot' && document.startViewTransition && !calm) {
     // The browser snapshots the old screen, then runs apply() and cross-fades to the new one.
     // A second screen change can cancel this fade; that is fine (the screen still changes), so ignore it.
+    // 3. Going into a table slides in from the right; coming back slides the other way.
+    document.documentElement.dataset.nav = id === 'table' ? 'fwd' : 'back';
     const vt = document.startViewTransition(apply);
     [vt.ready, vt.finished, vt.updateCallbackDone].forEach(p => p?.catch(() => {}));
   } else apply();
