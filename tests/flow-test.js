@@ -445,6 +445,9 @@ async function main() {
     const firstFind = await zfind('yusuf');
     for (let i = 0; i < 20; i++) await zfind('yusuf');
     check('searches: at most 20 in 10 s', firstFind.length === 1 && (await zfind('yusuf')).length === 0);
+    const W = await person('Wasim', { handle: 'wasim' });
+    const wh = await new Promise(res => { W.s.once('profile:saved', d => res(d.handle)); W.s.emit('profile:update', { name: 'Admin', handle: 'admin' }); });
+    check('@admin cannot be taken (gets admin2)', wh === 'admin2', wh);
     // @more-checks
     Z.s.close(); Y.s.close();
 

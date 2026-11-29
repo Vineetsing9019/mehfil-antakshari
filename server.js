@@ -155,9 +155,10 @@ const isOnline = token => bots.has(token) || live.has(token);
 const blockedEither = (a, b) => (people.get(a)?.blocks || []).includes(b) || (people.get(b)?.blocks || []).includes(a);
 const followersOf = token => [...people.values()].filter(p => p.follows.includes(token)).length;
 
+const RESERVED = new Set(['admin', 'mehfil', 'support', 'official', 'moderator', 'mod', 'staff', 'team', 'help', 'antakshari']);
 function uniqueHandle(want, token) {
   const base = clean(want, 24).toLowerCase().replace(/[^a-z0-9._]+/g, '').replace(/^[._]+|[._]+$/g, '') || 'singer';
-  const taken = h => [...people.values()].some(p => p.token !== token && p.handle === h) || [...bots.values()].some(b => b.handle === h);
+  const taken = h => RESERVED.has(h) || [...people.values()].some(p => p.token !== token && p.handle === h) || [...bots.values()].some(b => b.handle === h);
   let h = base, n = 1;
   while (taken(h)) h = `${base}${++n}`;
   return h;
