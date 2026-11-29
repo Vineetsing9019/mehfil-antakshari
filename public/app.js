@@ -290,7 +290,11 @@ socket.on('badge', b => {
   confetti();
   chime([659, 784, 988, 1319]);
 });
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installPrompt = e; });
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installPrompt = e; if (!S.table) renderLobby(); });
+// 27. From the second visit on, home offers "Add Mehfil to your home screen" (iPhone: how to do it in Safari).
+S.visits = (Number(store.get('ak-visits')) || 0) + 1; store.set('ak-visits', String(S.visits));
+const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+const installed = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
 // 23. A full table: offer the other open tables (or Play now) instead of a dead end.
 socket.on('toast', m => {
   if (S.table || !/full|Too many listeners/i.test(String(m))) return toast(m);
@@ -416,6 +420,9 @@ function renderLobby() {
       : p.tableCode ? `<button class="btn btn-text btn-sm" data-act="join-tap" data-arg="${esc(p.tableCode)}">Join</button>` : '';
     return `<div class="feed-row">${av(p)}<span>${line}</span>${btn}</div>`;
   }).join('') + '</div>');
+  if (S.visits >= 2 && !installed() && store.get('ak-install') !== 'off' && (S.installPrompt || isIos))
+    extra.push(`<div class="nudge installbar">📲 ${S.installPrompt ? 'Add Mehfil to your home screen' : 'Add to home screen: tap Share, then "Add to Home Screen"'}
+      ${S.installPrompt ? '<button class="btn btn-text btn-sm" data-act="install">Add</button>' : ''}<button class="ico" data-act="install-off" aria-label="Not now">✕</button></div>`);
   $('#home-extra').innerHTML = extra.join('');
   // Open tables: only shown when there are some.
   // 8. No open tables: a friendly line with a way to start one, never an empty box.
@@ -1354,7 +1361,8 @@ const ACT = {
   rematch: () => { send('rematch'); closeModal(); },
   daily: () => send('table:quick', { daily: true }),
   'nudge-off': () => { store.set('ak-photo-nudge', 'off'); renderLobby(); },
-  install: () => { const p = S.installPrompt; S.installPrompt = null; store.set('ak-install', 'off'); closeModal(); p?.prompt(); },
+  'install-off': () => { store.set('ak-install', 'off'); renderLobby(); },
+  install: () => { const p = S.installPrompt; S.installPrompt = null; store.set('ak-install', 'off'); closeModal(); p?.prompt(); if (!S.table) renderLobby(); },
   mute: arg => {
     const name = S.table?.members.find(m => m.token === arg)?.name || 'them';
     if (S.muted.has(arg)) { S.muted.delete(arg); toast(`You can hear ${name} again`); } else { S.muted.add(arg); toast(`${name} is muted for you only`); }
