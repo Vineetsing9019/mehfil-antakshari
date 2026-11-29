@@ -1066,8 +1066,11 @@ io.on('connection', socket => {
     if (!token || !personOf(p.token)) return;
     let list = [];
     try { list = JSON.parse(fs.readFileSync(REPORTS_FILE, 'utf8')); } catch { /* none yet */ }
-    list.push({ at: new Date().toISOString(), by: token, of: p.token, reason: clean(p.reason, 200) });
-    fs.writeFile(REPORTS_FILE, JSON.stringify(list, null, 2), () => {});
+    const dayAgo = Date.now() - 86400000;
+    if (!list.some(r => r.by === token && r.of === p.token && Date.parse(r.at) > dayAgo)) {
+      list.push({ at: new Date().toISOString(), by: token, of: p.token, reason: clean(p.reason, 200) });
+      fs.writeFile(REPORTS_FILE, JSON.stringify(list.slice(-2000), null, 2), () => {});
+    }
     toast('Thank you. We will look into it.');
   });
 

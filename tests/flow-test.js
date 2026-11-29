@@ -435,6 +435,12 @@ async function main() {
     for (let i = 0; i < 12; i++) Z.s.emit('invite', { token: Y.token });
     await wait(400);
     check('invites: at most 10 a minute, with one note', Z.toasts.filter(t => t.includes('Too many invites')).length === 1);
+    Z.s.emit('report', { token: Y.token, reason: 'Spam or fake' });
+    await wait(200);
+    Z.s.emit('report', { token: Y.token, reason: 'Spam or fake' });
+    await wait(300);
+    const reps = JSON.parse(fs.readFileSync(REPORTS, 'utf8')).filter(r => r.by === Z.token && r.of === Y.token);
+    check('a repeated report of the same singer is saved once', reps.length === 1 && Z.toasts.filter(t => t.includes('Thank you')).length === 2, String(reps.length));
     // @more-checks
     Z.s.close(); Y.s.close();
 
