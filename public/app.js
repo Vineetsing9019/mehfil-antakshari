@@ -237,7 +237,7 @@ socket.on('profile:deleted', () => {
   showJoin();
 });
 socket.on('lobby', d => {
-  S.lobby = d; remember();
+  S.lobby = d; S.lobbySeen = true; remember();
   // A search on screen is asked again, so who is free / at a table stays current.
   const q = S.found?.q, box = !S.table ? $('#find-q') : $('#inv-q');
   if (q && box && box.value.trim().toLowerCase().replace(/^@/, '') === q) {
@@ -387,7 +387,7 @@ function renderLobby() {
   $('#home-extra').innerHTML = extra.join('');
   // Open tables: only shown when there are some.
   // 8. No open tables: a friendly line with a way to start one, never an empty box.
-  $('#tables-card').hidden = !S.ready && !S.lobby.tables.length;
+  $('#tables-card').hidden = !S.lobbySeen && !S.lobby.tables.length;
   $('#lobby-tables').innerHTML = !S.lobby.tables.length
     ? '<div class="empty-line"><span>No open tables right now.</span><button class="btn btn-text btn-sm" data-act="start-game">Start one</button></div>'
     : S.lobby.tables.slice(0, 1).map(tableCard).join('')
@@ -406,7 +406,7 @@ function renderLobby() {
   // 2. Until the server's first list arrives, grey placeholder circles hold the row's place (no blank gap).
   const row = [...humans.slice(0, 30), ...ais];
   $('#ai-people').innerHTML = row.length ? row.map(storyHtml).join('')
-    : !S.ready ? '<span class="skel-story"></span>'.repeat(6) : '<p class="muted">No singers online yet.</p>';
+    : !S.lobbySeen ? '<span class="skel-story"></span>'.repeat(6) : '<p class="muted">No singers online yet.</p>';
   renderFindList();
 }
 // Find a friend on home: people online whose name or @username matches. Free: Invite. At an open table: Join.
