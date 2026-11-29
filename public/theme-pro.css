@@ -237,3 +237,7 @@ html[data-nav="back"]::view-transition-new(root) { animation-name: vt-in-left; }
 @keyframes vt-out-left { to { transform: translateX(-40px); opacity: 0; } }
 @keyframes vt-out-right { to { transform: translateX(40px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; } }
+
+/* 4. One icon set: the table's bottom bar uses line icons drawn in the page (no mixed emoji styles). */
+.dk i svg { display: block; margin: 0 auto; }
+.dk.on i svg { stroke-width: 2.2; }
