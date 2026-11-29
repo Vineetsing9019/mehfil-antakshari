@@ -459,6 +459,8 @@ async function main() {
     check('health check: version, people online and tables', hz.version === 'dev' && hz.online >= 2 && typeof hz.tables === 'number', JSON.stringify(hz));
     const lb = await getText('/leaderboard');
     check('This week board is cached for 30 s', lb.headers['cache-control'] === 'public, max-age=30');
+    const qrSvg = await getText('/qr/ABCDEF.svg');
+    check('QR code uses the light theme ink', qrSvg.status === 200 && qrSvg.body.includes('#171a23') && !qrSvg.body.includes('#12061f'));
     // @more-checks
     Z.s.close(); Y.s.close();
 

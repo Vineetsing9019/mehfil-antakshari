@@ -243,7 +243,7 @@ app.get('/qr/:code.svg', (req, res) => {
   const code = String(req.params.code || '').toUpperCase();
   if (!/^[A-Z2-9]{6}$/.test(code)) return res.sendStatus(404);
   const origin = `${req.headers['x-forwarded-proto'] || req.protocol}://${req.get('host')}`;
-  QRCode.toString(`${origin}/?t=${code}`, { type: 'svg', margin: 1, color: { dark: '#12061f', light: '#ffffff' } }, (err, svg) => {
+  QRCode.toString(`${origin}/?t=${code}`, { type: 'svg', margin: 1, color: { dark: '#171a23', light: '#ffffff' } }, (err, svg) => {
     if (err) return res.sendStatus(500);
     res.type('image/svg+xml').set('Cache-Control', 'max-age=3600').send(svg);
   });
