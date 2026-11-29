@@ -1058,7 +1058,7 @@ function toggleTray() {
 
 function showOver() {
   const v = S.table;
-  const ranked = [...v.members].sort((a, b) => b.score - a.score);
+  const ranked = [...v.members].sort((a, b) => b.score - a.score || (b.token === v.winnerToken) - (a.token === v.winnerToken));
   const winnerName = v.winnerTeam ? (v.winnerTeam === 'tie' ? 'A tie!' : `Team ${v.winnerTeam} wins!`) : `${v.members.find(m => m.token === v.winnerToken)?.name || 'Someone'} wins!`;
   const mine = v.winnerToken === S.token;
   // 16. A podium: 2nd, 1st, 3rd with photos.
@@ -1465,7 +1465,7 @@ async function resultCard(v) {
   g.fillStyle = '#5d6475'; g.font = '500 40px Poppins, sans-serif';
   g.fillText(`${songs.length} song${songs.length === 1 ? '' : 's'} sung · Antakshari`, W / 2, 545);
   // scores
-  const ranked = [...v.members].sort((a, b) => b.score - a.score).slice(0, 4);
+  const ranked = [...v.members].sort((a, b) => b.score - a.score || (b.token === v.winnerToken) - (a.token === v.winnerToken)).slice(0, 4);
   g.textAlign = 'left';
   ranked.forEach((m, i) => {
     const y = 640 + i * 96;
