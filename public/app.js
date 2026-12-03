@@ -24,6 +24,14 @@ const TURNS = [20, 30, 60, 90];
 const LANGS = [['en', 'English'], ['hi', 'हिन्दी'], ['mr', 'मराठी']];
 const REACTIONS = ['👏', '🔥', '🎶', '😂', '❤️', '🙌', '🥹', '🤩'];
 const MAX_POSTS = 9;
+// 4. Everyday Hindi words for each letter, to jog the memory (words only, never song names).
+const WORDS = { A: 'Aaj Aankhen Aasman Apna Aaja', B: 'Baarish Badal Bahar Baat Bheegi', C: 'Chand Chaandni Chal Chehra Chupke',
+  D: 'Dil Dekha Duniya Dost Dhadkan', E: 'Ek Ehsaas Ek_pal Ek_din Ek_baat', F: 'Phool Fiza Fasana Fikar Farishta', G: 'Gaana Gulabi Gali Geet Gham',
+  H: 'Hawa Humsafar Haan Hoth Hamesha', I: 'Ishq Intezaar Is_pyaar Ijazat Itna', J: 'Jaana Jeena Jaadu Jawani Jab', K: 'Kabhi Kahin Khwab Kal Kaun',
+  L: 'Lag_ja Laal Lamhe Log Lehra', M: 'Mera Mausam Mohabbat Main Mann', N: 'Naina Nadiya Neend Nazar Naach', O: 'O_saathi O_mere Odhni Om Oh',
+  P: 'Pyaar Pal Pardes Pehli Pagal', Q: 'Qasam Qismat Qareeb Qatra Qadam', R: 'Raat Rang Raah Roshni Rimjhim', S: 'Sapna Saathi Suraj Sawan Sun',
+  T: 'Tum Tere Tujhe Taare Tanha', U: 'Ude Ummeed Uljhan Us_din Ujala', V: 'Vaada Vo Vande Vaadiyon Vishwas', W: 'Waqt Woh Wafa Wada Wahan',
+  Y: 'Yeh Yaad Yaara Yun Yahan', Z: 'Zindagi Zara Zameen Zulf Zubaan' };
 const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 const store = {
   get: k => { try { return localStorage.getItem(k); } catch { return null; } },
@@ -889,7 +897,8 @@ function renderAction() {
           <button class="btn btn-primary" data-act="song-done">Done ✓</button>
           <button class="btn btn-line btn-sm" data-act="hint">💡 Hint −5</button>
           <button class="btn btn-line btn-sm" data-act="pass">Pass −1 ❤</button>
-        </div>`;
+        </div>
+        ${WORDS[v.letter] ? `<button class="btn btn-text btn-sm" data-act="word-ideas" aria-expanded="${!!S.showWords}">${S.showWords ? 'Hide word ideas' : '💭 Stuck? Word ideas (free)'}</button>${S.showWords ? `<div class="hints words">${WORDS[v.letter].split(' ').map(w => `<span>${esc(w.replace('_', ' '))}</span>`).join('')}</div>` : ''}` : ''}`;
       const check = () => {
         const s = ($('#in-song')?.value || '').trim(), f = (s.match(/[a-z]/i) || [''])[0].toUpperCase();
         // Suggestions only after 2 letters, so they help with spelling but don't give the answer away.
@@ -1376,6 +1385,7 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  'word-ideas': () => { S.showWords = !S.showWords; renderAction(); },
   // 3. Say the table code out loud: "K 7 M two P Q" becomes K7M2PQ, and joins when it has 6 characters.
   'say-code': () => {
     const r = new SpeechRec();
