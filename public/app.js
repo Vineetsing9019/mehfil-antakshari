@@ -75,6 +75,16 @@ if (S.uiLang !== 'en') document.documentElement.lang = S.uiLang;
 new MutationObserver(ms => { if (S.uiLang === 'en') return; ms.forEach(m => m.addedNodes.forEach(nd => { if (nd.nodeType === 1) translateDom(nd); else if (nd.nodeType === 3 && nd.parentNode) translateDom(nd.parentNode); })); })
   .observe(document.documentElement, { childList: true, subtree: true });
 document.addEventListener('DOMContentLoaded', () => translateDom(document.body));
+// 20. Low-data mode: on by hand, or by itself on a slow connection. No video, no photos (initials instead), no music.
+const conn = navigator.connection;
+const slowNet = () => !!(conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '')));
+S.lowData = store.get('ak-lowdata') === 'on' || (store.get('ak-lowdata') !== 'off' && slowNet());
+if (S.lowData && store.get('ak-lowdata') !== 'on') setTimeout(() => toast('Slow connection: low-data mode is on (no video or photos)'), 1500);
+conn?.addEventListener?.('change', () => {
+  if (store.get('ak-lowdata') || S.lowData || !slowNet()) return;
+  S.lowData = true; toast('Slow connection: low-data mode is on (no video or photos)');
+  if (S.table) renderTable(); else if (S.named) renderLobby();
+});
 // 10. Bigger text for parents and grandparents: everything 15% larger.
 S.big = store.get('ak-big') === 'on';
 document.documentElement.classList.toggle('big', S.big);
@@ -238,7 +248,7 @@ function renderMe() {
 
 function av(p, extra = '') {
   const seed = p?.name || p?.defaultSeed || 'Mehfil';
-  const src = p?.photo || dice(seed);
+  const src = (!S.lowData && p?.photo) || dice(seed);
   return `<span class="av ${extra}"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${dice(seed)}'"></span>`;
 }
 
@@ -1096,7 +1106,7 @@ function renderDock() {
   }
   const cam = $('#dock-cam');
   if (cam) {
-    cam.hidden = false;
+    cam.hidden = !!S.lowData && !S.camOn;
     cam.classList.toggle('on', !!S.camOn);
     cam.querySelector('span').textContent = S.camOn ? 'Video on' : 'Video';
   }
@@ -1188,6 +1198,7 @@ function renderSheet() {
       <button class="btn btn-line btn-sm" data-act="music">${S.amb ? '🔇 Music off' : '🎵 Music on'}</button>
     </div>
     <label class="switch">Undo for 2.5 s after Done <input type="checkbox" ${store.get('ak-undo') !== 'off' ? 'checked' : ''} data-act="undo-pref" aria-label="Undo after Done"></label>
+    <label class="switch">Low-data mode (no video or photos) <input type="checkbox" ${S.lowData ? 'checked' : ''} data-act="lowdata" aria-label="Low-data mode"></label>
     <label class="switch">Bigger text <input type="checkbox" ${S.big ? 'checked' : ''} data-act="big-text" aria-label="Bigger text"></label>
     <label class="switch">Sounds and vibration <input type="checkbox" ${S.sfx ? 'checked' : ''} data-act="sfx" aria-label="Sounds and vibration"></label>
     <h4 class="sec">Table and game</h4>
@@ -1511,6 +1522,11 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  lowdata: () => {
+    S.lowData = !S.lowData; store.set('ak-lowdata', S.lowData ? 'on' : 'off');
+    if (S.lowData) { stopAmbience(); if (S.camOn) camOff(); }
+    if (S.table) renderTable();
+  },
   'ui-lang': () => { const order = ['en', 'hi', 'mr']; ACT['set-ui'](order[(order.indexOf(S.uiLang) + 1) % 3]); },
   'set-ui': arg => { store.set('ak-ui', arg); location.reload(); },
   // 18. "?" explains only the screen you are on, in two lines.
