@@ -897,6 +897,7 @@ function renderAction() {
           <button class="btn btn-primary" data-act="song-done">Done ✓</button>
           <button class="btn btn-line btn-sm" data-act="hint">💡 Hint −5</button>
           <button class="btn btn-line btn-sm" data-act="pass">Pass −1 ❤</button>
+          ${v.extraLeft ? '<button class="btn btn-line btn-sm" data-act="extra">⏱ +10s</button>' : ''}
         </div>
         ${WORDS[v.letter] ? `<button class="btn btn-text btn-sm" data-act="word-ideas" aria-expanded="${!!S.showWords}">${S.showWords ? 'Hide word ideas' : '💭 Stuck? Word ideas (free)'}</button>${S.showWords ? `<div class="hints words">${WORDS[v.letter].split(' ').map(w => `<span>${esc(w.replace('_', ' '))}</span>`).join('')}</div>` : ''}` : ''}`;
       const check = () => {
@@ -1386,6 +1387,7 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  extra: () => send('turn:extra'),
   'word-ideas': () => { S.showWords = !S.showWords; renderAction(); },
   // 3. Say the table code out loud: "K 7 M two P Q" becomes K7M2PQ, and joins when it has 6 characters.
   'say-code': () => {

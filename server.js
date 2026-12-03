@@ -477,7 +477,7 @@ function viewFor(t, token) {
       myVote: v.votes.get(token) || null, canVote: v.eligible.has(token) } : null,
     queue: t.queue, nowPlaying: t.nowPlaying, stage: t.stage,
     winnerToken: t.winnerToken, winnerTeam: t.winnerTeam, crowdFav: t.crowdFav,
-    quickChat: QUICK_CHAT, reactions: REACTIONS, practice: !!t.practice,
+    quickChat: QUICK_CHAT, reactions: REACTIONS, practice: !!t.practice, extraLeft: !(t.extraUsed && t.extraUsed.has(token)),
     titles: t.state === 'playing' && currentToken(t) === token
       ? [...librarySongsFor(t.letter, []).map(x => x.title), ...(SONGS[t.letter] || [])] : [],
   };
@@ -500,6 +500,7 @@ function broadcast(t, ev, data) {
 
 /* ---------- game flow ---------- */
 function startGame(t) {
+  t.extraUsed = new Set();
   const singers = singersIn(t).map(m => m.token);
   // All members become singers for a new game (listeners join in).
   t.members.forEach(m => { m.role = 'singer'; m.lives = t.settings.lives; m.score = 0; m.team = null; });
@@ -948,6 +949,20 @@ io.on('connection', socket => {
     if (!t) return;
     const err = submitAttempt(t, token, p.song, p.lastWord);
     if (err) toast(err);
+  });
+
+  // +10 seconds, once per singer per game, on your own turn.
+  socket.on('turn:extra', () => {
+    const t = myTable();
+    if (!t || t.state !== 'playing' || t.verifying || currentToken(t) !== token) return;
+    t.extraUsed = t.extraUsed || new Set();
+    if (t.extraUsed.has(token)) return toast('You already used your extra time this game');
+    t.extraUsed.add(token);
+    clearTimeout(t.timer);
+    t.turnEndsAt += 10000;
+    t.timer = setTimeout(() => loseLife(t, token, 'ran out of time'), t.turnEndsAt - Date.now());
+    addChat(t, null, `${personOf(token)?.name} took 10 more seconds ⏱`);
+    pushTable(t);
   });
 
   // 59. The host can skip an AI singer's turn: its song goes straight to the vote.
