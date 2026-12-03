@@ -389,6 +389,7 @@ function showLobby() {
 }
 const lastTable = () => { try { return JSON.parse(store.get('ak-last') || 'null'); } catch { return null; } };
 function leaveLocal() {
+  keepAwake(false);
   const lt = lastTable(); if (lt) { lt.left = true; lt.at = Date.now(); store.set('ak-last', JSON.stringify(lt)); }
   if (S.updateReady) { location.reload(); return; } // a newer Mehfil is waiting
   S.table = null;
@@ -726,6 +727,7 @@ function renderTable() {
   updateVoiceStatus();
   if (S.camOn && !S.camPending && myMember(v) && !myMember(v).cam) camOff(false);
   syncVideos();
+  keepAwake(v.state === 'playing' || v.type === 'jam');
 }
 
 function renderStage() {
@@ -983,6 +985,16 @@ function closeTitle(song, titles) {
     toast(dx > 0 ? '👍 Voted yes' : '👎 Voted no');
   }, { passive: true });
 })();
+// 9. The screen stays on during a game (the phone would lock mid-turn otherwise).
+async function keepAwake(on) {
+  if (!('wakeLock' in navigator)) return;
+  S.wantAwake = on;
+  try {
+    if (on && !S.wake && document.visibilityState === 'visible') { S.wake = await navigator.wakeLock.request('screen'); S.wake.addEventListener('release', () => { S.wake = null; }); }
+    if (!on && S.wake) { await S.wake.release(); S.wake = null; }
+  } catch { /* the browser said no (battery saver): fine */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.wantAwake) keepAwake(true); });
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');
