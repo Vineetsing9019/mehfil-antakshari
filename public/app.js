@@ -1483,6 +1483,20 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  // 18. "?" explains only the screen you are on, in two lines.
+  help: () => {
+    const v = S.table, me = v && myMember(v);
+    let t, b;
+    if (!$('#screen-join').hidden) { t = 'Getting started'; b = 'Type your name and press Let\'s sing. You can add a photo later from your profile.'; }
+    else if (!v) { t = 'Home'; b = 'Play now starts a game with AI singers at once. Play with friends opens a table you can share on WhatsApp. 🎓 Practice teaches you in a calm solo game.'; }
+    else if (v.type === 'jam') { t = 'Sing together'; b = 'Everyone can talk. Take the stage to lead a song, or add songs to the queue. Leave is at the top.'; }
+    else if (v.state === 'playing' && v.turn === S.token && !v.verifying) { t = 'Your turn'; b = `Sing any song that starts with ${esc(v.letter)}, type its name and press Done. Stuck? Word ideas are free; a Hint costs 5 points.`; }
+    else if (v.verifying) { t = 'The vote'; b = 'Did they sing that song? Tap 👍 or 👎 (or swipe). Most votes wins; a rejected song costs a ❤.'; }
+    else if (v.state === 'playing') { t = 'Someone is singing'; b = `Listen and cheer with React. Your turn comes in order${me?.role === 'listener' ? ' next round' : ''}; the Next up row shows who is coming.`; }
+    else if (v.state === 'over') { t = 'Game over'; b = 'See the podium and best moments. Share the picture, or press Play again (the host) or Ask for a rematch.'; }
+    else { t = 'Waiting room'; b = v.isHost ? 'Invite friends with the link, or add an AI singer. With 2 or more, press Start game at the top.' : 'The host starts the game when everyone is in. Say hello in Chat meanwhile.'; }
+    modal(`<h3>❓ ${t}</h3><p>${b}</p><div class="row"><button class="btn btn-primary" data-act="close">Got it</button><button class="btn btn-text btn-sm" data-act="howto">How to play</button></div>`);
+  },
   ping: arg => {
     const w = watching(), on = !w.includes(arg);
     store.set('ak-watch', JSON.stringify(on ? [...w, arg].slice(-30) : w.filter(x => x !== arg)));
