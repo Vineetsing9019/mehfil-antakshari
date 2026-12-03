@@ -276,6 +276,9 @@ socket.on('table', v => {
   const callMode = true; // everyone talks, like a call
   if (S.lastCode !== v.code || S.lastCallMode !== callMode) S.micOn = callMode;
   S.lastCode = v.code; S.lastCallMode = callMode;
+  // 2 and 12: remember this table and the people at it (for "Back to table" and "Sing again with…").
+  store.set('ak-last', JSON.stringify({ code: v.code, at: Date.now(), left: false,
+    people: v.members.filter(m => !m.bot && m.token !== S.token).slice(0, 5).map(m => ({ token: m.token, name: m.name })) }));
   show('table');
   renderTable();
   Promise.all([ensureMic(), S.iceReady]).then(syncPeers);
@@ -376,7 +379,9 @@ function showLobby() {
   renderLobby();
   loadBoard();
 }
+const lastTable = () => { try { return JSON.parse(store.get('ak-last') || 'null'); } catch { return null; } };
 function leaveLocal() {
+  const lt = lastTable(); if (lt) { lt.left = true; lt.at = Date.now(); store.set('ak-last', JSON.stringify(lt)); }
   if (S.updateReady) { location.reload(); return; } // a newer Mehfil is waiting
   S.table = null;
   S.lastCode = null;
@@ -419,6 +424,9 @@ function renderLobby() {
     : `<button class="daily" data-act="daily">🎯 Daily challenge: sing a <b>${esc(d.letter)}</b> song${streak >= 2 ? `<small>🔥 Keep your ${streak}-day streak</small>` : ''}</button>`);
   if ((S.me?.sung || 0) >= 1 && !S.me?.photo && store.get('ak-photo-nudge') !== 'off')
     extra.push('<div class="nudge">📸 Add a photo so friends know you <button class="btn btn-text btn-sm" data-act="edit-profile">Add</button><button class="ico" data-act="nudge-off" aria-label="Not now">✕</button></div>');
+  // 2. Closed the app by mistake? Back to the table you were at (for 10 minutes).
+  const lt = lastTable();
+  if (lt && !lt.left && Date.now() - lt.at < 600000) extra.unshift(`<button class="daily backto" data-act="join-tap" data-arg="${esc(lt.code)}">↩ Back to table <b>${esc(lt.code)}</b></button>`);
   // 17. People you follow, and what they are doing now (up to 2 lines; Join or Invite right there).
   const fol = S.lobby.people.filter(p => p.followed && !p.bot).slice(0, 2);
   if (fol.length) extra.push('<div class="feed">' + fol.map(p => {
