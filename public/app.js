@@ -287,9 +287,11 @@ socket.on('table', v => {
   const callMode = true; // everyone talks, like a call
   if (S.lastCode !== v.code || S.lastCallMode !== callMode) S.micOn = callMode;
   S.lastCode = v.code; S.lastCallMode = callMode;
+  if (S.afterTable) { const toks = S.afterTable; S.afterTable = null; toks.forEach(tk => send('invite', { token: tk })); toast(`Invited ${toks.length} friend${toks.length === 1 ? '' : 's'} 🎤`); }
   // 2 and 12: remember this table and the people at it (for "Back to table" and "Sing again with…").
+  const prev = lastTable();
   store.set('ak-last', JSON.stringify({ code: v.code, at: Date.now(), left: false,
-    people: v.members.filter(m => !m.bot && m.token !== S.token).slice(0, 5).map(m => ({ token: m.token, name: m.name })) }));
+    people: prev?.code === v.code && prev.people?.length > v.members.filter(m => !m.bot).length - 1 ? prev.people : v.members.filter(m => !m.bot && m.token !== S.token).slice(0, 5).map(m => ({ token: m.token, name: m.name })) }));
   show('table');
   renderTable();
   Promise.all([ensureMic(), S.iceReady]).then(syncPeers);
@@ -438,6 +440,8 @@ function renderLobby() {
     extra.push('<div class="nudge">📸 Add a photo so friends know you <button class="btn btn-text btn-sm" data-act="edit-profile">Add</button><button class="ico" data-act="nudge-off" aria-label="Not now">✕</button></div>');
   // 2. Closed the app by mistake? Back to the table you were at (for 10 minutes).
   const lt = lastTable();
+  // 12. Just left a table with friends: invite them all to a new one in one tap (for 2 hours).
+  if (lt && lt.left && lt.people?.length && Date.now() - lt.at < 7200000) extra.push(`<button class="daily" data-act="sing-again">🔁 Sing again with <b>${esc(lt.people.map(p => String(p.name).split(' ')[0]).slice(0, 3).join(', '))}</b>${lt.people.length > 3 ? ' and more' : ''}</button>`);
   if (lt && !lt.left && Date.now() - lt.at < 600000) extra.unshift(`<button class="daily backto" data-act="join-tap" data-arg="${esc(lt.code)}">↩ Back to table <b>${esc(lt.code)}</b></button>`);
   // 17. People you follow, and what they are doing now (up to 2 lines; Join or Invite right there).
   const fol = S.lobby.people.filter(p => p.followed && !p.bot).slice(0, 2);
@@ -1435,6 +1439,12 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  'sing-again': () => {
+    const lt = lastTable(); if (!lt?.people?.length) return;
+    S.afterTable = lt.people.map(p => p.token);
+    lt.people = []; store.set('ak-last', JSON.stringify(lt));
+    send('table:create', { type: 'game' });
+  },
   'big-text': (arg, el) => {
     S.big = !S.big; store.set('ak-big', S.big ? 'on' : 'off');
     document.documentElement.classList.toggle('big', S.big);
