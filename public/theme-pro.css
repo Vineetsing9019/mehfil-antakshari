@@ -420,3 +420,5 @@ html.big .wrap, html.big .top, html.big .dock, html.big .sheet, html.big .sheet-
 .moments span { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border-radius: 12px; background: var(--accent-soft); font-size: 12px; color: var(--accent); text-align: left; }
 .moments b { font-size: var(--fs-m); color: var(--text); }
 .moments small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.schedtime { font-size: 34px; font-weight: 700; color: var(--accent); margin: 6px 0; font-variant-numeric: tabular-nums; }

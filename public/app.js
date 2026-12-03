@@ -55,6 +55,8 @@ S.muted = new Set();
 const params = new URLSearchParams(location.search);
 S.pendingCode = (params.get('t') || '').toUpperCase() || null;
 S.pendingHandle = params.get('u') || null;
+// 15. A planned mehfil link (?h=host&at=time): count down, then join the host.
+S.pendingSched = params.get('h') && Number(params.get('at')) ? { h: params.get('h').toLowerCase(), at: Number(params.get('at')) } : null;
 
 function makeToken() {
   const a = new Uint8Array(16);
@@ -257,6 +259,7 @@ socket.on('me', m => {
   if (!S.table) showLobby();
   if (S.pendingCode) { send('table:join', { code: S.pendingCode }); S.pendingCode = null; history.replaceState({}, '', '/'); }
   if (S.pendingHandle) { const h = S.pendingHandle; S.pendingHandle = null; history.replaceState({}, '', '/'); openProfileByHandle(h); }
+  if (S.pendingSched) openSchedule();
 });
 socket.on('profile:saved', m => {
   const editing = S.form?.mode === 'edit';
@@ -264,6 +267,7 @@ socket.on('profile:saved', m => {
   if (editing) toast('Profile saved ✓');
   if (!S.table) showLobby();
   if (S.pendingCode) { send('table:join', { code: S.pendingCode }); S.pendingCode = null; history.replaceState({}, '', '/'); }
+  if (S.pendingSched) openSchedule();
 });
 socket.on('profile:deleted', () => {
   S.named = false; S.me = null; S.table = null; renderMe(); closeModal();
@@ -382,6 +386,7 @@ function showJoin() {
   const note = $('#join-invite');
   note.hidden = !S.pendingCode;
   if (S.pendingCode) note.textContent = `🎤 You're invited to table ${S.pendingCode}. Type your name to join.`;
+  if (S.pendingSched) { note.hidden = false; note.textContent = `📅 You're invited to @${S.pendingSched.h}'s mehfil. Type your name to see when it starts.`; }
   if (already) return;
   demoStep();
   renderProfileForm('#form-join', { mode: 'create' });
@@ -1015,6 +1020,20 @@ function bestMoments(v) {
   if (cheer) items.push(`<span>👏 Most cheered<b>${name(cheer.token)}</b><small>${cheer.claps} claps</small></span>`);
   return items.length ? `<div class="moments">${items.join('')}</div>` : '';
 }
+function openSchedule() {
+  const sc = S.pendingSched; if (!sc) return;
+  S.pendingSched = null; history.replaceState({}, '', '/');
+  const draw = () => {
+    const box = $('#sched'); if (!box) return clearInterval(S.schedTimer);
+    const left = sc.at - Date.now();
+    if (left <= 5 * 60000) { clearInterval(S.schedTimer); box.innerHTML = '<p>It is time! 🎤</p><div class="row"><button class="btn btn-primary" data-act="sched-join" data-arg="' + esc(sc.h) + '">Join now</button></div>'; return; }
+    const h = Math.floor(left / 3600000), m = Math.floor(left % 3600000 / 60000), s = Math.floor(left % 60000 / 1000);
+    box.innerHTML = `<div class="schedtime">${h ? h + 'h ' : ''}${m}m ${String(s).padStart(2, '0')}s</div><p class="muted">Keep this open, or come back to the link at ${new Date(sc.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}.</p>`;
+  };
+  modal(`<h3>📅 @${esc(sc.h)}'s mehfil</h3><p>Starts ${new Date(sc.at).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</p><div id="sched"></div>
+    <div class="row"><button class="btn btn-text btn-sm" data-act="close">Close</button></div>`);
+  draw(); clearInterval(S.schedTimer); S.schedTimer = setInterval(draw, 1000);
+}
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');
@@ -1452,6 +1471,15 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  'sched-join': arg => {
+    askServer(arg, list => {
+      const host = list.find(p => p.handle === arg);
+      closeModal();
+      if (!host) return toast(`@${arg} is not online yet. Try again in a minute.`);
+      if (host.tableCode) return joinCode(host.tableCode);
+      ACT.req(host.token); toast(`Asked @${arg} to let you in 🎤`);
+    });
+  },
   // 14. Plan for later: pick a time, share "Antakshari at 9 pm! Tap to join" and add it to your calendar.
   plan: () => {
     const d = new Date(Date.now() + 3600000); d.setMinutes(0, 0, 0);
