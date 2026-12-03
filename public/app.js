@@ -47,6 +47,9 @@ const S = {
   lyricIdx: -1, pickedLetter: null, saidTurn: '',
 };
 S.sfx = store.get('ak-sfx') !== 'off';
+// 10. Bigger text for parents and grandparents: everything 15% larger.
+S.big = store.get('ak-big') === 'on';
+document.documentElement.classList.toggle('big', S.big);
 S.muted = new Set();
 
 const params = new URLSearchParams(location.search);
@@ -663,7 +666,7 @@ function openProfile(token) {
     </div>
     <div class="row" style="margin-top:10px">
       <button class="btn btn-text btn-sm" data-act="close">Close</button>
-      ${isMe ? '' : `<button class="btn btn-text btn-sm" data-act="block" data-arg="${esc(token)}">Block</button><button class="btn btn-text btn-sm" data-act="report" data-arg="${esc(token)}">Report</button>`}
+      ${isMe ? `<button class="btn btn-text btn-sm" data-act="big-text">Aa ${S.big ? 'Normal text' : 'Bigger text'}</button>` : `<button class="btn btn-text btn-sm" data-act="block" data-arg="${esc(token)}">Block</button><button class="btn btn-text btn-sm" data-act="report" data-arg="${esc(token)}">Report</button>`}
     </div>`);
 }
 
@@ -1109,6 +1112,7 @@ function renderSheet() {
       <button class="btn btn-line btn-sm" data-act="music">${S.amb ? '🔇 Music off' : '🎵 Music on'}</button>
     </div>
     <label class="switch">Undo for 2.5 s after Done <input type="checkbox" ${store.get('ak-undo') !== 'off' ? 'checked' : ''} data-act="undo-pref" aria-label="Undo after Done"></label>
+    <label class="switch">Bigger text <input type="checkbox" ${S.big ? 'checked' : ''} data-act="big-text" aria-label="Bigger text"></label>
     <label class="switch">Sounds and vibration <input type="checkbox" ${S.sfx ? 'checked' : ''} data-act="sfx" aria-label="Sounds and vibration"></label>
     <h4 class="sec">Table and game</h4>
     ${settingsHtml(v)}
@@ -1430,6 +1434,11 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  'big-text': (arg, el) => {
+    S.big = !S.big; store.set('ak-big', S.big ? 'on' : 'off');
+    document.documentElement.classList.toggle('big', S.big);
+    if (el?.tagName === 'BUTTON' && $('#modal-root .sheet')) openProfile(S.token);
+  },
   'fix-use': arg => { closeModal(); const i = $('#in-song'); if (i) { i.value = arg; i.dispatchEvent(new Event('input')); } S.skipFix = true; ACT['song-done'](); },
   'fix-keep': () => { closeModal(); S.skipFix = true; ACT['song-done'](); },
   extra: () => send('turn:extra'),

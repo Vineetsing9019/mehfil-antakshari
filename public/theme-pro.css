@@ -404,3 +404,6 @@ b, strong { font-weight: 600; }
 /* Home links (Leaderboard, Practice, How to play) wrap instead of pushing the page sideways. */
 .home-links { flex-wrap: wrap; }
 .home-links .btn { padding-left: 8px; padding-right: 8px; }
+
+/* 10. Bigger text: the whole app 15% larger. */
+html.big .wrap, html.big .top, html.big .dock, html.big .sheet, html.big .sheet-panel, html.big .toasts { zoom: 1.15; }
