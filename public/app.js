@@ -962,7 +962,8 @@ function renderAction() {
     </div>
     <div class="row"><button class="btn btn-text btn-sm" data-act="invite-name">Invite by name</button><button class="btn btn-text btn-sm" data-act="copy">Copy link</button></div>
     <button class="chip privchip ${v.settings.private ? 'on' : ''}" data-act="toggle-private" aria-pressed="${!!v.settings.private}">🔒 Friends only ${v.settings.private ? '· on' : '· off'}</button>
-    <p class="muted setnote">${v.settings.private ? 'Only people with your link can join. Hidden from Open tables.' : 'Anyone can join from Open tables. Turn on for family and friends.'}</p>`;
+    <p class="muted setnote">${v.settings.private ? 'Only people with your link can join. Hidden from Open tables.' : 'Anyone can join from Open tables. Turn on for family and friends.'}</p>
+    <button class="btn btn-text btn-sm" data-act="plan">📅 Plan a mehfil for later</button>`;
 }
 // Small typo distance between two names (Levenshtein), and the closest known title within 2 changes.
 function typoDist(a, b) {
@@ -1451,6 +1452,33 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  // 14. Plan for later: pick a time, share "Antakshari at 9 pm! Tap to join" and add it to your calendar.
+  plan: () => {
+    const d = new Date(Date.now() + 3600000); d.setMinutes(0, 0, 0);
+    const local = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    modal(`<h3>Plan a mehfil</h3><p class="muted">Pick a time. Friends get a link that counts down and opens your table.</p>
+      <label class="field"><span>When</span><input type="datetime-local" id="plan-at" value="${local}"></label>
+      <div class="row"><button class="btn btn-primary" data-act="plan-share">Share invite</button><button class="btn btn-line" data-act="plan-cal">Add to my calendar</button></div>
+      <div class="row"><button class="btn btn-text btn-sm" data-act="close">Cancel</button></div>`);
+  },
+  'plan-share': () => {
+    const at = new Date($('#plan-at')?.value || Date.now()).getTime();
+    if (!(at > Date.now())) return toast('Pick a time later than now');
+    const when = new Date(at).toLocaleString('en-IN', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+    shareLink(`Antakshari on Mehfil, ${when}! 🎤 Tap to join:`, `${location.origin}/?h=${encodeURIComponent(S.me.handle)}&at=${at}`);
+  },
+  'plan-cal': () => {
+    const at = new Date($('#plan-at')?.value || Date.now());
+    const f = x => x.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const end = new Date(at.getTime() + 3600000);
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mehfil//EN', 'BEGIN:VEVENT', `UID:${Date.now()}@mehfil`, `DTSTAMP:${f(new Date())}`,
+      `DTSTART:${f(at)}`, `DTEND:${f(end)}`, 'SUMMARY:Antakshari on Mehfil', `URL:${location.origin}/?h=${encodeURIComponent(S.me.handle)}&at=${at.getTime()}`,
+      'BEGIN:VALARM', 'TRIGGER:-PT10M', 'ACTION:DISPLAY', 'DESCRIPTION:Mehfil starts in 10 minutes', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'mehfil.ics'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('Calendar file saved 📅');
+  },
   'sing-again': () => {
     const lt = lastTable(); if (!lt?.people?.length) return;
     S.afterTable = lt.people.map(p => p.token);
