@@ -953,7 +953,7 @@ function renderAction() {
     <button class="chip privchip ${v.settings.private ? 'on' : ''}" data-act="toggle-private" aria-pressed="${!!v.settings.private}">🔒 Friends only ${v.settings.private ? '· on' : '· off'}</button>
     <p class="muted setnote">${v.settings.private ? 'Only people with your link can join. Hidden from Open tables.' : 'Anyone can join from Open tables. Turn on for family and friends.'}</p>`;
 }
-function clearUndo() { clearTimeout(S.undo); S.undo = null; $('.undobar').forEach(b => b.remove()); }
+function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');
   let i = w.length - 1;
@@ -1066,6 +1066,7 @@ function renderSheet() {
       <button class="btn btn-line btn-sm" data-act="mic-test">🎙 Mic check</button>
       <button class="btn btn-line btn-sm" data-act="music">${S.amb ? '🔇 Music off' : '🎵 Music on'}</button>
     </div>
+    <label class="switch">Undo for 2.5 s after Done <input type="checkbox" ${store.get('ak-undo') !== 'off' ? 'checked' : ''} data-act="undo-pref" aria-label="Undo after Done"></label>
     <label class="switch">Sounds and vibration <input type="checkbox" ${S.sfx ? 'checked' : ''} data-act="sfx" aria-label="Sounds and vibration"></label>
     <h4 class="sec">Table and game</h4>
     ${settingsHtml(v)}
@@ -1348,7 +1349,7 @@ const ACT = {
   'chat-profile': arg => { closeSheet(); openProfile(arg); },
   // 19. Leaderboard with two tabs: this week (resets every Monday) and all time.
   board: () => { S.boardTab = 'week'; modal('<h3>🏆 Leaderboard</h3><div class="tabs" role="tablist"><button class="chip on" role="tab" data-act="board-tab" data-arg="week">This week</button><button class="chip" role="tab" data-act="board-tab" data-arg="all">All time</button></div><ol class="board-list">' + boardHtml() + '</ol><p class="muted">The weekly board starts again every Monday.</p><div class="row"><button class="btn btn-primary" data-act="close">OK</button></div>'); },
-  'board-tab': arg => { S.boardTab = arg; $('#modal-root .tabs .chip').forEach(b => b.classList.toggle('on', b.dataset.arg === arg)); renderBoard(); },
+  'board-tab': arg => { S.boardTab = arg; $$('#modal-root .tabs .chip').forEach(b => b.classList.toggle('on', b.dataset.arg === arg)); renderBoard(); },
   howto: () => modal('<h3>How to play</h3><ol class="howto"><li>Sing a song that starts with the big letter.</li><li>Type its name. Its last letter goes to the next singer.</li><li>Everyone votes. Last singer standing wins.</li></ol><div class="row"><button class="btn btn-primary" data-act="close">Got it</button></div>'),
   'show-code': () => { $('#code-form').hidden = false; $('#show-code').hidden = true; $('#say-code').hidden = !SpeechRec; $('#code-in').focus(); },
   'join-tap': arg => { closeModal(); joinCode(arg); },
@@ -1493,7 +1494,7 @@ const ACT = {
     const go = () => { clearUndo(); send('turn:done', payload); S.draft = {}; S.pickedLetter = null; store.set('ak-tut', 'seen'); };
     // 5. A typo? 2.5 s to undo before the song goes to the vote (only when there is time left, and only for a real name).
     const v = S.table, left = v?.turnEndsAt ? v.turnEndsAt - (Date.now() + S.offset) : 0;
-    if (song.trim().length < 2 || left < 8000) return go();
+    if (song.trim().length < 2 || left < 8000 || store.get('ak-undo') === 'off') return go();
     clearUndo();
     const bar = document.createElement('div');
     bar.className = 'undobar'; bar.setAttribute('role', 'status');
@@ -1501,6 +1502,7 @@ const ACT = {
     document.body.appendChild(bar);
     S.undo = setTimeout(go, 2500);
   },
+  'undo-pref': () => store.set('ak-undo', store.get('ak-undo') === 'off' ? 'on' : 'off'),
   'undo-done': () => { clearUndo(); $('#in-song')?.focus(); },
   pass: () => send('turn:pass'),
   hint: () => send('turn:hint'),

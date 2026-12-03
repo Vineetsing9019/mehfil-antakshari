@@ -20,7 +20,7 @@ const check = (name, ok, detail = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}
     const ctx = await browser.createBrowserContext();
     const page = await ctx.newPage();
     await page.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
-    page.on('pageerror', e => errors.push(`${name}: ${e.message}`));
+    page.on('pageerror', e => errors.push(`${name}: ${e.message} @ ${String(e.stack || '').split(/\n/)[1] || ''}`));
     page.on('console', m => { if (m.type() === 'error' && !/favicon|ERR_CERT|net::/.test(m.text())) errors.push(`${name} console: ${m.text()}`); });
     return page;
   };
