@@ -276,6 +276,15 @@ socket.on('profile:deleted', () => {
 });
 socket.on('lobby', d => {
   S.lobby = d; S.lobbySeen = true; remember();
+  // 17. Someone you asked about just came online: a note (and a phone notification if allowed).
+  const w = watching(), nowOn = new Set(d.people.filter(p => !p.bot && p.online !== false && w.includes(p.token)).map(p => p.token));
+  if (S.onlineSeen) nowOn.forEach(tk => {
+    if (S.onlineSeen.has(tk)) return;
+    const p = d.people.find(x => x.token === tk), msg = `${String(p.name).split(' ')[0]} is online now 🎤`;
+    toast(msg);
+    try { if (document.hidden && Notification.permission === 'granted') new Notification('Mehfil', { body: msg, icon: '/icon-192.png', tag: 'online-' + tk }); } catch { /* no notifications here */ }
+  });
+  S.onlineSeen = nowOn;
   // A search on screen is asked again, so who is free / at a table stays current.
   const q = S.found?.q, box = !S.table ? $('#find-q') : $('#inv-q');
   if (q && box && box.value.trim().toLowerCase().replace(/^@/, '') === q) {
@@ -674,6 +683,7 @@ function openProfile(token) {
       ${isMe ? `<button class="btn btn-primary" data-act="edit-profile">Edit profile</button><button class="btn btn-line" data-act="copy-profile">Copy my link</button>`
         : `${!busy && !S.sent.has(token) && !S.table ? `<button class="btn btn-primary" data-act="req" data-arg="${esc(token)}">Invite to sing</button>` : ''}
            <button class="btn btn-line" data-act="follow" data-arg="${esc(token)}">${followed ? 'Following ✓' : 'Follow'}</button>`}
+      ${isMe ? '' : `<button class="btn btn-text btn-sm" data-act="ping" data-arg="${esc(token)}">${watching().includes(token) ? '🔕 Stop online alerts' : '🔔 Tell me when online'}</button>`}
     </div>
     <div class="row" style="margin-top:10px">
       <button class="btn btn-text btn-sm" data-act="close">Close</button>
@@ -1035,6 +1045,7 @@ function openSchedule() {
     <div class="row"><button class="btn btn-text btn-sm" data-act="close">Close</button></div>`);
   draw(); clearInterval(S.schedTimer); S.schedTimer = setInterval(draw, 1000);
 }
+const watching = () => { try { return JSON.parse(store.get('ak-watch') || '[]'); } catch { return []; } };
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');
@@ -1472,6 +1483,15 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  ping: arg => {
+    const w = watching(), on = !w.includes(arg);
+    store.set('ak-watch', JSON.stringify(on ? [...w, arg].slice(-30) : w.filter(x => x !== arg)));
+    const p = S.lobby.people.find(x => x.token === arg) || S.table?.members.find(m => m.token === arg);
+    if (on && p && !p.followed) send('follow', { token: arg }); // friends you follow are always in your list, so we can see them come online
+    if (on && window.Notification && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+    toast(on ? 'We will tell you when they come online (while Mehfil is open)' : 'Online alerts off');
+    openProfile(arg);
+  },
   'copy-code': arg => copy(arg, 'Friend code copied'),
   'sched-join': arg => {
     askServer(arg, list => {
