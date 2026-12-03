@@ -390,3 +390,5 @@ b, strong { font-weight: 600; }
 .home .card.slim { content-visibility: auto; contain-intrinsic-size: auto 140px; }
 
 .tip { margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); color: var(--text); font-size: var(--fs-s); text-align: left; }
+
+.code-row .ico { flex: none; }
