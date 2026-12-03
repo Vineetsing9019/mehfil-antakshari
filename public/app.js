@@ -664,6 +664,7 @@ function openProfile(token) {
   modal(`<div class="pcover" style="--h:${hue}"></div><div class="av pav"><img src="${esc(p.photo || dice(p.defaultSeed || 'Mehfil'))}" alt="" style="width:100%;height:100%;object-fit:cover"></div>
     <h3>${esc(p.name)}${p.verified ? '<span class="tick">✓</span>' : ''}</h3>
     <p class="muted">@${esc(p.handle)}${p.city ? ' · 📍 ' + esc(p.city) : ''}</p>
+    ${isMe && p.friendCode ? `<p class="fcode">Friend code <b>${esc(p.friendCode)}</b> <button class="btn btn-text btn-sm" data-act="copy-code" data-arg="${esc(p.friendCode)}">Copy</button></p>` : ''}
     ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}
     <div class="pstats"><div><b>${p.sung ?? 0}</b><span>songs</span></div><div><b>${p.wins ?? 0}</b><span>wins</span></div><div><b>${p.sung ? rate + '%' : '–'}</b><span>win rate</span></div><div><b>${p.followers ?? 0}</b><span>followers</span></div>${p.streak >= 2 ? `<div><b>🔥 ${p.streak}</b><span>day streak</span></div>` : ''}</div>
     ${p.badges?.length ? `<div class="badges bgrid">${p.badges.map(b => { const m = /^(.*?)\s*(\S+)$/u.exec(b) || [b, b, '🏅']; return `<span><i>${esc(m[2])}</i>${esc(m[1])}</span>`; }).join('')}</div>` : ''}
@@ -1471,6 +1472,7 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  'copy-code': arg => copy(arg, 'Friend code copied'),
   'sched-join': arg => {
     askServer(arg, list => {
       const host = list.find(p => p.handle === arg);

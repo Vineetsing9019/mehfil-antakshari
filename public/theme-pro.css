@@ -422,3 +422,5 @@ html.big .wrap, html.big .top, html.big .dock, html.big .sheet, html.big .sheet-
 .moments small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .schedtime { font-size: 34px; font-weight: 700; color: var(--accent); margin: 6px 0; font-variant-numeric: tabular-nums; }
+
+.fcode { margin: 2px 0 8px; font-size: var(--fs-s); color: var(--muted); } .fcode b { color: var(--text); letter-spacing: .06em; }

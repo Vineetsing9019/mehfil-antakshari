@@ -192,6 +192,9 @@ function newPerson(token) {
     sung: 0, wins: 0, passes: 0, follows: [], blocks: [], weekly: {}, days: [], ver: 0, createdAt: Date.now() };
 }
 
+// A short friend code (MEH-XXXXX) made from the person's private token: easy to read out, no confusable letters.
+const FC_ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const friendCode = token => 'MEH-' + [...require('crypto').createHash('sha256').update('fc:' + token).digest()].slice(0, 5).map(b => FC_ALPHA[b % FC_ALPHA.length]).join('');
 // The public view of a person, as seen by `viewer`.
 function publicPerson(token, counts) {
   const p = personOf(token);
@@ -209,6 +212,7 @@ function publicPerson(token, counts) {
     sung: p.sung || 0, wins: p.wins || 0, followers: bot ? 0 : counts ? counts.get(token) || 0 : followersOf(token), badges, status,
     streak: bot ? 0 : streakOf(p.days),
     recent: bot ? [] : (p.songs || []).slice(-8).reverse(),
+    friendCode: bot ? null : friendCode(token),
     daily: bot ? null : { letter: dailyLetter(), done: p.dailyDone === today() },
     // A table's code is shared only if the table is open; link-only tables stay private.
     online: isOnline(token), tableCode: t && !t.settings.private ? t.code : null,
@@ -333,6 +337,13 @@ function findPeople(viewer, q) {
   const s = clean(q, 30).toLowerCase().replace(/^@/, '');
   if (!s) return [];
   const counts = followerCounts();
+  // A friend code finds that one person (when online).
+  const fc = /^meh-?([a-z0-9]{5})$/.exec(s.replace(/\s+/g, ''));
+  if (fc) {
+    const want = 'MEH-' + fc[1].toUpperCase();
+    const hit = [...live.keys()].find(t => t !== viewer && friendCode(t) === want && !blockedEither(viewer, t) && personOf(t)?.name);
+    return hit ? [{ ...publicPerson(hit, counts), followed: (people.get(viewer)?.follows || []).includes(hit) }] : [];
+  }
   const follows = new Set(people.get(viewer)?.follows || []);
   return [...live.keys(), ...[...bots.keys()].filter(b => !bots.get(b).copy)]
     .filter(t => t !== viewer && !blockedEither(viewer, t))
