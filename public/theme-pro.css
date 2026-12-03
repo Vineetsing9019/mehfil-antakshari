@@ -392,3 +392,12 @@ b, strong { font-weight: 600; }
 .tip { margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); color: var(--text); font-size: var(--fs-s); text-align: left; }
 
 .code-row .ico { flex: none; }
+
+/* 5. Undo bar after Done. */
+.undobar { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 70;
+  display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 16px; border-radius: 999px; overflow: hidden; max-width: calc(100vw - 32px);
+  background: var(--text); color: var(--panel); box-shadow: 0 8px 24px rgba(16, 24, 40, .25); font-size: var(--fs-s); }
+.undobar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.undobar .btn { color: #8b9bff !important; min-height: 36px; }
+.undobar i { position: absolute; left: 0; bottom: 0; height: 3px; background: #8b9bff; animation: undo 2.5s linear forwards; }
+@keyframes undo { from { width: 100%; } to { width: 0; } }

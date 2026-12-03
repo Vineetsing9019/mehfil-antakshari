@@ -952,6 +952,7 @@ function renderAction() {
     <button class="chip privchip ${v.settings.private ? 'on' : ''}" data-act="toggle-private" aria-pressed="${!!v.settings.private}">🔒 Friends only ${v.settings.private ? '· on' : '· off'}</button>
     <p class="muted setnote">${v.settings.private ? 'Only people with your link can join. Hidden from Open tables.' : 'Anyone can join from Open tables. Turn on for family and friends.'}</p>`;
 }
+function clearUndo() { clearTimeout(S.undo); S.undo = null; $('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');
   let i = w.length - 1;
@@ -1486,10 +1487,19 @@ const ACT = {
   kick: arg => { if (confirm('Remove this singer from the table?')) send('table:kick', { token: arg }); },
   'song-done': () => {
     const song = $('#in-song')?.value || '';
-    send('turn:done', { song, lastWord: S.pickedLetter || song.trim().split(/\s+/).pop() || '' });
-    S.draft = {}; S.pickedLetter = null;
-    store.set('ak-tut', 'seen');
+    const payload = { song, lastWord: S.pickedLetter || song.trim().split(/\s+/).pop() || '' };
+    const go = () => { clearUndo(); send('turn:done', payload); S.draft = {}; S.pickedLetter = null; store.set('ak-tut', 'seen'); };
+    // 5. A typo? 2.5 s to undo before the song goes to the vote (only when there is time left, and only for a real name).
+    const v = S.table, left = v?.turnEndsAt ? v.turnEndsAt - (Date.now() + S.offset) : 0;
+    if (song.trim().length < 2 || left < 8000) return go();
+    clearUndo();
+    const bar = document.createElement('div');
+    bar.className = 'undobar'; bar.setAttribute('role', 'status');
+    bar.innerHTML = `<span>Sending “${esc(song.trim())}”…</span><button class="btn btn-text btn-sm" data-act="undo-done">Undo</button><i></i>`;
+    document.body.appendChild(bar);
+    S.undo = setTimeout(go, 2500);
   },
+  'undo-done': () => { clearUndo(); $('#in-song')?.focus(); },
   pass: () => send('turn:pass'),
   hint: () => send('turn:hint'),
   vote: arg => send('vote', { vote: arg }),
