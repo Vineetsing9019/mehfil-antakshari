@@ -746,6 +746,7 @@ function renderStage() {
   const verify = v.verifying ? `<div class="verify">
       <p>${voteQuestion(v)} Next letter: <b>${esc(v.verifying.next)}</b></p>
       ${v.verifying.canVote && !v.verifying.myVote ? `<div class="row"><button class="btn btn-line btn-sm" data-act="vote" data-arg="up">👍 Yes</button><button class="btn btn-line btn-sm" data-act="vote" data-arg="down">👎 No</button></div>` : `<p class="muted">${v.verifying.canVote ? 'Thanks, your vote is in' : 'Waiting for the table to vote…'}</p>`}
+      ${v.verifying.canVote && !v.verifying.myVote ? '<p class="muted swipehint">or swipe → 👍 · ← 👎</p>' : ''}
       <div class="counts">👍 ${v.verifying.up} · 👎 ${v.verifying.down}</div></div>` : '';
   let center;
   if (v.type === 'jam') {
@@ -968,6 +969,20 @@ function closeTitle(song, titles) {
   for (const t of titles) { const d = typoDist(s, t.toLowerCase()); if (d > 0 && d < bd) { bd = d; best = t; } }
   return best;
 }
+// 8. Swipe the vote card: right for 👍, left for 👎.
+(() => {
+  let x0 = null, y0 = null;
+  document.addEventListener('touchstart', e => { if (e.target.closest?.('.verify')) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; } else x0 = null; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    const v = S.table?.verifying;
+    if (!v || !v.canVote || v.myVote || Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx)) return;
+    navigator.vibrate?.(15);
+    send('vote', { vote: dx > 0 ? 'up' : 'down' });
+    toast(dx > 0 ? '👍 Voted yes' : '👎 Voted no');
+  }, { passive: true });
+})();
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');
