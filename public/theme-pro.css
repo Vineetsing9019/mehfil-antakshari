@@ -407,3 +407,10 @@ b, strong { font-weight: 600; }
 
 /* 10. Bigger text: the whole app 15% larger. */
 html.big .wrap, html.big .top, html.big .dock, html.big .sheet, html.big .sheet-panel, html.big .toasts { zoom: 1.15; }
+
+/* 11. Songs I sang, on the profile. */
+.recent { text-align: left; margin: 8px 0; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.recent summary { cursor: pointer; font-weight: 600; font-size: var(--fs-s); }
+.recent ol { list-style: none; margin: 6px 0 0; padding: 0; }
+.recent li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); font-size: var(--fs-s); }
+.recent small { color: var(--muted); flex: none; }

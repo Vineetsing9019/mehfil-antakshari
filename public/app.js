@@ -658,6 +658,7 @@ function openProfile(token) {
     ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}
     <div class="pstats"><div><b>${p.sung ?? 0}</b><span>songs</span></div><div><b>${p.wins ?? 0}</b><span>wins</span></div><div><b>${p.sung ? rate + '%' : '–'}</b><span>win rate</span></div><div><b>${p.followers ?? 0}</b><span>followers</span></div>${p.streak >= 2 ? `<div><b>🔥 ${p.streak}</b><span>day streak</span></div>` : ''}</div>
     ${p.badges?.length ? `<div class="badges bgrid">${p.badges.map(b => { const m = /^(.*?)\s*(\S+)$/u.exec(b) || [b, b, '🏅']; return `<span><i>${esc(m[2])}</i>${esc(m[1])}</span>`; }).join('')}</div>` : ''}
+    ${p.recent?.length ? `<details class="recent"><summary>🎵 ${isMe ? 'Songs I sang' : 'Recent songs'} (${p.recent.length})</summary><ol>${p.recent.map(r => `<li><span>${esc(r.s)}</span><small>${new Date(r.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</small></li>`).join('')}</ol></details>` : ''}
     ${p.posts?.length ? `<div class="pgrid">${p.posts.map(u => `<div class="tile"><img src="${esc(u)}" alt="Photo" data-act="lightbox" data-arg="${esc(u)}"></div>`).join('')}</div>` : `<p class="muted">${isMe ? 'Add photos so friends can see you 📸' : 'No photos yet'}</p>`}
     <div class="row">
       ${isMe ? `<button class="btn btn-primary" data-act="edit-profile">Edit profile</button><button class="btn btn-line" data-act="copy-profile">Copy my link</button>`

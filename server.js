@@ -208,6 +208,7 @@ function publicPerson(token, counts) {
     posts: bot ? [] : (p.posts || []).map((_, i) => `/p/${token}/post/${i}?v=${p.ver}`),
     sung: p.sung || 0, wins: p.wins || 0, followers: bot ? 0 : counts ? counts.get(token) || 0 : followersOf(token), badges, status,
     streak: bot ? 0 : streakOf(p.days),
+    recent: bot ? [] : (p.songs || []).slice(-8).reverse(),
     daily: bot ? null : { letter: dailyLetter(), done: p.dailyDone === today() },
     // A table's code is shared only if the table is open; link-only tables stay private.
     online: isOnline(token), tableCode: t && !t.settings.private ? t.code : null,
@@ -614,6 +615,7 @@ function resolveVerify(t) {
   if (p) {
     const before = badgesOf(p);
     p.sung++;
+    p.songs = [...(p.songs || []), { s: v.song, at: Date.now() }].slice(-30); // the last 30, for "Songs I sang"
     const wk = weekKey();
     p.weekly = p.weekly || {};
     p.weekly[wk] = (p.weekly[wk] || 0) + points;
