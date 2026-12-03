@@ -1003,6 +1003,17 @@ async function keepAwake(on) {
   } catch { /* the browser said no (battery saver): fine */ }
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.wantAwake) keepAwake(true); });
+// 13. Best moments on the results: the fastest song and the most cheered singer.
+function bestMoments(v) {
+  const name = tok => esc(String(v.members.find(m => m.token === tok)?.name || 'Someone').split(' ')[0]);
+  const sung = v.trail.filter(t => t.song && t.secs);
+  const fast = sung.sort((a, b) => a.secs - b.secs)[0];
+  const cheer = [...v.members].filter(m => m.claps > 0).sort((a, b) => b.claps - a.claps)[0];
+  const items = [];
+  if (fast) items.push(`<span>⚡ Fastest<b>${name(fast.by)}</b><small>${fast.secs} s · ${esc(fast.song)}</small></span>`);
+  if (cheer) items.push(`<span>👏 Most cheered<b>${name(cheer.token)}</b><small>${cheer.claps} claps</small></span>`);
+  return items.length ? `<div class="moments">${items.join('')}</div>` : '';
+}
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');
@@ -1173,6 +1184,7 @@ function showOver() {
     <p>${v.trail.filter(t => t.song).length} song${v.trail.filter(t => t.song).length === 1 ? '' : 's'} sung</p>
     ${v.trail.some(t => t.song) ? `<ol class="recap">${v.trail.filter(t => t.song).slice(-12).map(t => `<li>🎵 ${esc(t.song)} <span class="muted">· ${esc(v.members.find(m => m.token === t.by)?.name.split(' ')[0] || '')}</span></li>`).join('')}</ol>` : ''}
     ${v.crowdFav ? `<p>🎉 Crowd favourite: <b>${esc(v.members.find(m => m.token === v.crowdFav)?.name || '')}</b></p>` : ''}
+    ${bestMoments(v)}
     <div class="board">${ranked.map((p, i) => `<div class="${p.token === v.winnerToken ? 'win' : ''}"><span>${i + 1}.</span>${av(p)}<span class="n">${esc(p.name)}${p.team ? ' · ' + p.team : ''}</span><b>${p.score}</b></div>`).join('')}</div>
     <div class="row">${v.isHost ? '<button class="btn btn-primary" data-act="start">Play again</button>' : '<button class="btn btn-primary" data-act="rematch">Ask for a rematch 🔁</button>'}
       <button class="btn btn-line" data-act="share-result">Share</button></div>

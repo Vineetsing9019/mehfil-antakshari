@@ -528,6 +528,7 @@ function startTurn(t) {
   t.verifying = null; t.botSong = null; t.botSing = null; t.claps = 0;
   const tok = currentToken(t);
   t.turnEndsAt = Date.now() + turnMs(t);
+  t.turnStartedAt = Date.now();
   t.timer = setTimeout(() => loseLife(t, tok, 'ran out of time'), turnMs(t));
   if (bots.has(tok)) botTurn(t, tok);
   pushTable(t);
@@ -578,7 +579,8 @@ function submitAttempt(t, token, song, lastWord) {
   if (!next) return 'Type the last word you sang';
   const fast = t.turnEndsAt - Date.now() > turnMs(t) * 2 / 3;
   const eligible = new Set([...t.members.keys()].filter(m => m !== token && (bots.has(m) || live.has(m))));
-  t.verifying = { token, song, lastWord, next, fast, votes: new Map(), eligible, ends: Date.now() + VOTE_MS };
+  const secs = Math.max(1, Math.round((Date.now() - (t.turnStartedAt || Date.now())) / 1000));
+  t.verifying = { token, song, lastWord, next, fast, secs, votes: new Map(), eligible, ends: Date.now() + VOTE_MS };
   clearTimeout(t.timer); clearTimeout(t.botTimer);
   eligible.forEach(m => { if (bots.has(m)) t.verifying.votes.set(m, 'up'); });
   if (t.verifying.votes.size === eligible.size) resolveVerify(t);
@@ -627,7 +629,7 @@ function resolveVerify(t) {
     noteBadges(v.token, before);
     botCheer(t, v.token);
   }
-  t.trail.push({ by: v.token, song: v.song, lastWord: v.lastWord, from: t.letter, next: v.next, points, deva: DEVA[v.next] });
+  t.trail.push({ by: v.token, song: v.song, lastWord: v.lastWord, from: t.letter, next: v.next, points, deva: DEVA[v.next], secs: v.secs });
   t.letter = v.next;
   nextTurn(t);
 }
