@@ -428,3 +428,5 @@ html.big .wrap, html.big .top, html.big .dock, html.big .sheet, html.big .sheet-
 /* 18. Help button in the top bar. */
 .topr { display: flex; align-items: center; gap: 6px; }
 .helpbtn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-weight: 600; }
+
+.langpick { justify-content: center; margin: 4px 0 10px; }

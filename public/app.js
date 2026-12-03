@@ -47,6 +47,34 @@ const S = {
   lyricIdx: -1, pickedLetter: null, saidTurn: '',
 };
 S.sfx = store.get('ak-sfx') !== 'off';
+// 19. App text in English, हिन्दी or मराठी: main labels are swapped as the screen draws (game letters have their own setting).
+const UI = {
+  hi: { 'Play now': 'अभी खेलें', 'with AI singers': 'AI गायकों के साथ', 'Play with friends': 'दोस्तों के साथ खेलें', 'Sing together': 'साथ गाएँ', 'Have a code?': 'कोड है?',
+    'Open tables': 'खुली टेबल', 'Singers': 'गायक', '🔍 Find a friend': '🔍 दोस्त खोजें', '🏆 Leaderboard': '🏆 लीडरबोर्ड', '🎓 Practice': '🎓 अभ्यास', '❓ How to play': '❓ कैसे खेलें',
+    'Mic': 'माइक', 'Mic on': 'माइक चालू', 'Mic off': 'माइक बंद', 'Video': 'वीडियो', 'Chat': 'चैट', 'React': 'रिएक्ट', 'Settings': 'सेटिंग्स', 'Leave': 'छोड़ें', 'Start game': 'खेल शुरू करें',
+    'Your turn 🎤': 'आपकी बारी 🎤', 'Done ✓': 'हो गया ✓', 'Listen and cheer 👏': 'सुनें और तालियाँ 👏', 'Play Antakshari with friends': 'दोस्तों के साथ अंताक्षरी खेलें',
+    'Sing a song. Pass its last letter.': 'गाना गाएँ। आख़िरी अक्षर आगे दें।', "Let's sing →": 'चलो गाएँ →', 'What should we call you?': 'आपका नाम क्या है?', 'Got it': 'समझ गया', 'Close': 'बंद करें',
+    'Waiting for the host to start': 'होस्ट के शुरू करने का इंतज़ार', 'Invite friends': 'दोस्तों को बुलाएँ', 'Copy link': 'लिंक कॉपी करें', 'Edit profile': 'प्रोफ़ाइल बदलें', 'Follow': 'फ़ॉलो करें' },
+  mr: { 'Play now': 'आता खेळा', 'with AI singers': 'AI गायकांसोबत', 'Play with friends': 'मित्रांसोबत खेळा', 'Sing together': 'एकत्र गा', 'Have a code?': 'कोड आहे?',
+    'Open tables': 'खुली टेबल', 'Singers': 'गायक', '🔍 Find a friend': '🔍 मित्र शोधा', '🏆 Leaderboard': '🏆 लीडरबोर्ड', '🎓 Practice': '🎓 सराव', '❓ How to play': '❓ कसे खेळायचे',
+    'Mic': 'माइक', 'Mic on': 'माइक चालू', 'Mic off': 'माइक बंद', 'Video': 'व्हिडिओ', 'Chat': 'चॅट', 'React': 'रिॲक्ट', 'Settings': 'सेटिंग्ज', 'Leave': 'बाहेर पडा', 'Start game': 'खेळ सुरू करा',
+    'Your turn 🎤': 'तुमची पाळी 🎤', 'Done ✓': 'झाले ✓', 'Listen and cheer 👏': 'ऐका आणि टाळ्या 👏', 'Play Antakshari with friends': 'मित्रांसोबत अंताक्षरी खेळा',
+    'Sing a song. Pass its last letter.': 'गाणे गा. शेवटचे अक्षर पुढे द्या.', "Let's sing →": 'चला गाऊया →', 'What should we call you?': 'तुमचे नाव काय?', 'Got it': 'समजले', 'Close': 'बंद करा',
+    'Waiting for the host to start': 'होस्ट सुरू करण्याची वाट', 'Invite friends': 'मित्रांना बोलवा', 'Copy link': 'लिंक कॉपी करा', 'Edit profile': 'प्रोफाइल बदला', 'Follow': 'फॉलो करा' },
+};
+S.uiLang = UI[store.get('ak-ui')] ? store.get('ak-ui') : 'en';
+function translateDom(root) {
+  const dict = UI[S.uiLang]; if (!dict) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node = w.nextNode(); node; node = w.nextNode()) {
+    const raw = node.nodeValue, key = raw.trim();
+    if (key && dict[key]) node.nodeValue = raw.replace(key, dict[key]);
+  }
+}
+if (S.uiLang !== 'en') document.documentElement.lang = S.uiLang;
+new MutationObserver(ms => { if (S.uiLang === 'en') return; ms.forEach(m => m.addedNodes.forEach(nd => { if (nd.nodeType === 1) translateDom(nd); else if (nd.nodeType === 3 && nd.parentNode) translateDom(nd.parentNode); })); })
+  .observe(document.documentElement, { childList: true, subtree: true });
+document.addEventListener('DOMContentLoaded', () => translateDom(document.body));
 // 10. Bigger text for parents and grandparents: everything 15% larger.
 S.big = store.get('ak-big') === 'on';
 document.documentElement.classList.toggle('big', S.big);
@@ -687,7 +715,7 @@ function openProfile(token) {
     </div>
     <div class="row" style="margin-top:10px">
       <button class="btn btn-text btn-sm" data-act="close">Close</button>
-      ${isMe ? `<button class="btn btn-text btn-sm" data-act="big-text">Aa ${S.big ? 'Normal text' : 'Bigger text'}</button>` : `<button class="btn btn-text btn-sm" data-act="block" data-arg="${esc(token)}">Block</button><button class="btn btn-text btn-sm" data-act="report" data-arg="${esc(token)}">Report</button>`}
+      ${isMe ? `<button class="btn btn-text btn-sm" data-act="big-text">Aa ${S.big ? 'Normal text' : 'Bigger text'}</button><button class="btn btn-text btn-sm" data-act="ui-lang">🌐 ${{ en: 'English', hi: 'हिन्दी', mr: 'मराठी' }[S.uiLang]}</button>` : `<button class="btn btn-text btn-sm" data-act="block" data-arg="${esc(token)}">Block</button><button class="btn btn-text btn-sm" data-act="report" data-arg="${esc(token)}">Report</button>`}
     </div>`);
 }
 
@@ -1483,6 +1511,8 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  'ui-lang': () => { const order = ['en', 'hi', 'mr']; ACT['set-ui'](order[(order.indexOf(S.uiLang) + 1) % 3]); },
+  'set-ui': arg => { store.set('ak-ui', arg); location.reload(); },
   // 18. "?" explains only the screen you are on, in two lines.
   help: () => {
     const v = S.table, me = v && myMember(v);
@@ -1495,7 +1525,7 @@ const ACT = {
     else if (v.state === 'playing') { t = 'Someone is singing'; b = `Listen and cheer with React. Your turn comes in order${me?.role === 'listener' ? ' next round' : ''}; the Next up row shows who is coming.`; }
     else if (v.state === 'over') { t = 'Game over'; b = 'See the podium and best moments. Share the picture, or press Play again (the host) or Ask for a rematch.'; }
     else { t = 'Waiting room'; b = v.isHost ? 'Invite friends with the link, or add an AI singer. With 2 or more, press Start game at the top.' : 'The host starts the game when everyone is in. Say hello in Chat meanwhile.'; }
-    modal(`<h3>❓ ${t}</h3><p>${b}</p><div class="row"><button class="btn btn-primary" data-act="close">Got it</button><button class="btn btn-text btn-sm" data-act="howto">How to play</button></div>`);
+    modal(`<h3>❓ ${t}</h3><p>${b}</p><div class="chips langpick">${[['en', 'English'], ['hi', 'हिन्दी'], ['mr', 'मराठी']].map(([k, l]) => `<button class="chip ${S.uiLang === k ? 'on' : ''}" data-act="set-ui" data-arg="${k}">${l}</button>`).join('')}</div><div class="row"><button class="btn btn-primary" data-act="close">Got it</button><button class="btn btn-text btn-sm" data-act="howto">How to play</button></div>`);
   },
   ping: arg => {
     const w = watching(), on = !w.includes(arg);
@@ -1886,6 +1916,7 @@ function ageGate() {
   g.hidden = false;
   setTimeout(() => g.querySelector('[data-act=age-yes]')?.focus(), 50);
 }
+translateDom(document.body);
 if (ageOk()) socket.connect(); else ageGate();
 if (firstVisit || !cached) showJoin();
 else { S.me = cached.me; S.named = true; S.lobby = { people: cached.ai || [], tables: [] }; renderMe(); showLobby(); }
