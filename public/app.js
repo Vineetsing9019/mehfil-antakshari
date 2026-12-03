@@ -796,7 +796,7 @@ function turnLead(v) {
   const dv = v.settings.lang !== 'en' && v.deva;
   const chip = `<span class="chipletter">${esc(dv ? v.deva : v.letter)}</span> ${esc(dv ? '(type ' + v.letter + ')' : v.deva || '')}`;
   const rule = v.settings.theme !== 'classic' ? ` ${esc(v.themeRule || '')}` : '';
-  if (store.get('ak-tut')) return `Sing a song starting with ${chip}.${rule}`;
+  if (store.get('ak-tut') && !v.practice) return `Sing a song starting with ${chip}.${rule}`;
   return `First time? Sing out loud any song starting with ${chip}, then type its name and press Done. Its last word sets the next letter.${rule}`;
 }
 // "Last: song by name" under the letter, so the next singer has context.
@@ -910,6 +910,7 @@ function renderAction() {
     const listener = myMember(v)?.role === 'listener';
     const botSinging = v.members.find(m => m.token === v.turn)?.bot;
     box.innerHTML = `<div class="act-title">${listener ? 'Listening 🎧 · you sing next round' : 'Listen and cheer 👏'}</div>
+      ${v.practice ? '<p class="tip">🎓 Practice tip: when a song shows up for the vote, tap 👍 if it is right. Your turn comes next.</p>' : ''}
       ${botSinging && v.isHost ? '<button class="btn btn-line btn-sm" data-act="skip-bot">Skip ⏭</button>' : ''}`;
     return;
   }
@@ -1367,6 +1368,7 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  practice: () => send('table:quick', { practice: true }),
   rematch: () => { send('rematch'); closeModal(); },
   daily: () => send('table:quick', { daily: true }),
   'nudge-off': () => { store.set('ak-photo-nudge', 'off'); renderLobby(); },

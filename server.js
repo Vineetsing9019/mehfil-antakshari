@@ -477,7 +477,7 @@ function viewFor(t, token) {
       myVote: v.votes.get(token) || null, canVote: v.eligible.has(token) } : null,
     queue: t.queue, nowPlaying: t.nowPlaying, stage: t.stage,
     winnerToken: t.winnerToken, winnerTeam: t.winnerTeam, crowdFav: t.crowdFav,
-    quickChat: QUICK_CHAT, reactions: REACTIONS,
+    quickChat: QUICK_CHAT, reactions: REACTIONS, practice: !!t.practice,
     titles: t.state === 'playing' && currentToken(t) === token
       ? [...librarySongsFor(t.letter, []).map(x => x.title), ...(SONGS[t.letter] || [])] : [],
   };
@@ -866,13 +866,15 @@ io.on('connection', socket => {
   // Play now: a game with two AI singers that starts at once.
   socket.on('table:quick', (p = {}) => {
     if (!token || !people.get(token)?.name) return toast('Create your profile first');
-    const picks = aiSingers(2);
+    // Practice: one easy AI singer, 90 s a turn, tips on screen.
+    const picks = aiSingers(p.practice ? 1 : 2);
     leaveTable(token);
-    const t = createTable('game', token, { private: true, botLevel: p.level });
+    const t = createTable('game', token, p.practice ? { private: true, botLevel: 'easy', turnSec: 90 } : { private: true, botLevel: p.level });
+    if (p.practice) t.practice = true;
     if (p.daily) t.forceLetter = dailyLetter();
     joinTable(t, token, { silent: true });
     picks.forEach(b => joinTable(t, b, { silent: true }));
-    addChat(t, null, `${picks.map(b => personOf(b).name).join(' and ')} joined. Let's sing!`);
+    addChat(t, null, p.practice ? `Practice round with ${personOf(picks[0]).name}: easy, 90 s a turn, tips on screen.` : `${picks.map(b => personOf(b).name).join(' and ')} joined. Let's sing!`);
     startGame(t);
   });
 
