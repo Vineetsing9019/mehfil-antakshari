@@ -953,6 +953,21 @@ function renderAction() {
     <button class="chip privchip ${v.settings.private ? 'on' : ''}" data-act="toggle-private" aria-pressed="${!!v.settings.private}">🔒 Friends only ${v.settings.private ? '· on' : '· off'}</button>
     <p class="muted setnote">${v.settings.private ? 'Only people with your link can join. Hidden from Open tables.' : 'Anyone can join from Open tables. Turn on for family and friends.'}</p>`;
 }
+// Small typo distance between two names (Levenshtein), and the closest known title within 2 changes.
+function typoDist(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function closeTitle(song, titles) {
+  const s = song.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (s.length < 4 || titles.some(t => t.toLowerCase() === s)) return null;
+  let best = null, bd = 3;
+  for (const t of titles) { const d = typoDist(s, t.toLowerCase()); if (d > 0 && d < bd) { bd = d; best = t; } }
+  return best;
+}
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');
@@ -1388,6 +1403,8 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  'fix-use': arg => { closeModal(); const i = $('#in-song'); if (i) { i.value = arg; i.dispatchEvent(new Event('input')); } S.skipFix = true; ACT['song-done'](); },
+  'fix-keep': () => { closeModal(); S.skipFix = true; ACT['song-done'](); },
   extra: () => send('turn:extra'),
   'word-ideas': () => { S.showWords = !S.showWords; renderAction(); },
   // 3. Say the table code out loud: "K 7 M two P Q" becomes K7M2PQ, and joins when it has 6 characters.
@@ -1492,6 +1509,11 @@ const ACT = {
     const song = $('#in-song')?.value || '';
     const payload = { song, lastWord: S.pickedLetter || song.trim().split(/\s+/).pop() || '' };
     const go = () => { clearUndo(); send('turn:done', payload); S.draft = {}; S.pickedLetter = null; store.set('ak-tut', 'seen'); };
+    // 7. A name close to a known song (a typo or two) asks "Did you mean …?" first.
+    const near = !S.skipFix && closeTitle(song, S.table?.titles || []);
+    S.skipFix = false;
+    if (near) return modal(`<h3>Did you mean “${esc(near)}”?</h3><p class="muted">You typed “${esc(song.trim())}”.</p>
+      <div class="row"><button class="btn btn-primary" data-act="fix-use" data-arg="${esc(near)}">Use “${esc(near)}”</button><button class="btn btn-line" data-act="fix-keep">Keep mine</button></div>`);
     // 5. A typo? 2.5 s to undo before the song goes to the vote (only when there is time left, and only for a real name).
     const v = S.table, left = v?.turnEndsAt ? v.turnEndsAt - (Date.now() + S.offset) : 0;
     if (song.trim().length < 2 || left < 8000 || store.get('ak-undo') === 'off') return go();
