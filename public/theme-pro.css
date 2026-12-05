@@ -563,3 +563,7 @@ h3.ig-name { margin: 0; font-size: var(--fs-m) !important; }
 
 .heartpop { position: fixed; z-index: 90; font-size: 40px; pointer-events: none; transform: translate(-50%, -50%); animation: heartpop .9s cubic-bezier(.2, 1.4, .4, 1) forwards; }
 @keyframes heartpop { 0% { transform: translate(-50%, -50%) scale(.2); opacity: 0; } 30% { transform: translate(-50%, -70%) scale(1.3); opacity: 1; } 100% { transform: translate(-50%, -160%) scale(1); opacity: 0; } }
+
+.bellbtn { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--text); display: grid; place-items: center; }
+.bellbtn svg { width: 20px; height: 20px; }
+.bellbtn .dbadge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--pink) !important; color: #fff; font-size: 11px; display: grid; place-items: center; }

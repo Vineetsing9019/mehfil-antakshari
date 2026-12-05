@@ -386,6 +386,9 @@ socket.on('invite', inv => {
 });
 socket.on('invite:sent', ({ toToken }) => { S.sent.add(toToken); if (!S.table) renderLobby(); });
 socket.on('invite:gone', ({ fromToken, toToken }) => {
+  // An invite to me that ran out before I answered goes to the bell, so I can invite them back.
+  const gone = S.invites.find(i => i.fromToken === fromToken);
+  if (gone) { S.missed = [{ token: fromToken, name: gone.name, photo: gone.photo, defaultSeed: gone.defaultSeed, at: Date.now() }, ...(S.missed || []).filter(m => m.token !== fromToken)].slice(0, 10); renderBell(); }
   S.invites = S.invites.filter(i => i.fromToken !== fromToken);
   S.sent.delete(toToken);
   if ($('#modal-root .invite-sheet')) closeModal();
@@ -1192,6 +1195,11 @@ function heartPop(el) {
   h.style.left = (r.left + r.width / 2) + 'px'; h.style.top = (r.top + r.height / 2) + 'px';
   document.body.appendChild(h); setTimeout(() => h.remove(), 900);
 }
+function renderBell() {
+  const b = $('#bell'); if (!b) return;
+  const n = (S.missed || []).length;
+  b.hidden = !n; $('#bell-n').textContent = n;
+}
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');
@@ -1633,6 +1641,13 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  inbox: () => {
+    const list = S.missed || [];
+    modal(`<h3>Missed invites</h3>${list.length ? `<div class="menu">${list.map(m => `<div class="mrow">${av(m)}<div class="who"><div class="nm">${esc(m.name)}</div><div class="role">wanted to sing · ${new Date(m.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</div></div><button class="btn btn-line btn-sm" data-act="invite-back" data-arg="${esc(m.token)}">Invite back</button></div>`).join('')}</div>` : '<p class="muted">Nothing missed.</p>'}
+      <div class="row"><button class="btn btn-text btn-sm" data-act="inbox-clear">Clear all</button><button class="btn btn-text btn-sm" data-act="close">Close</button></div>`);
+  },
+  'invite-back': arg => { S.missed = (S.missed || []).filter(m => m.token !== arg); renderBell(); ACT.req(arg); toast('Invited back 🎤'); },
+  'inbox-clear': () => { S.missed = []; renderBell(); closeModal(); },
   'go-home': () => window.scrollTo({ top: 0, behavior: 'smooth' }),
   party: () => (typeof openParty === 'function' ? openParty() : toast('Party mode is coming')),
   // Your turn's extras in one calm menu: word ideas, next letter, hint, extra time, pass.
