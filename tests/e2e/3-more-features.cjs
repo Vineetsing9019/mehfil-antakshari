@@ -185,7 +185,7 @@ const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'}  $
       if (await P.$('#in-song')) {
         const l = await P.$eval('.letter', e => e.textContent.trim());
         if (P === H && r === 0) { await P.type('#in-song', `${l}aana Hasan Ka`); await P.keyboard.press('Enter'); }
-        else await P.$eval('[data-act=pass]', e => e.click());
+        else { await P.$eval('[data-act=turn-more]', e => e.click()); await wait(150); await P.$eval('#modal-root [data-act=pass]', e => e.click()); }
       }
       if (await P.$('.verify [data-act=vote]')) await P.$eval('.verify [data-act=vote][data-arg=up]', e => e.click());
     }

@@ -747,7 +747,7 @@ function renderTable() {
   st.textContent = v.state === 'over' ? 'Play again' : 'Start game';
   // A new turn of mine starts with empty boxes (nothing left over from an earlier turn).
   if (v.type === 'game' && v.state === 'playing' && v.turn === S.token && v.turn + ':' + v.trail.length !== S.lastTurnKey) {
-    S.draft = {}; S.pickedLetter = null;
+    S.draft = {}; S.pickedLetter = null; S.showWords = false;
   }
   renderStage();
   renderAction();
@@ -951,20 +951,18 @@ function renderAction() {
     if (v.turn === S.token && !v.verifying) {
       box.classList.add('yourturn');
       const hint = S.hints && S.hints.letter === v.letter ? `<div class="hints">${S.hints.titles.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : '';
-      box.innerHTML = `<div class="act-title">Your turn 🎤</div>
+      box.innerHTML = `<div class="act-title">Your turn</div>
         <p class="lead">${turnLead(v)}</p>
         <div class="songrow"><input class="song-in" id="in-song" list="song-list" maxlength="80" placeholder="Song you sang, starting with ${esc(v.letter)}" autocomplete="off" enterkeyhint="done" value="${esc(keep.song)}">
           ${SpeechRec ? '<button class="ico micsay" data-act="say-title" aria-label="Say the song name" title="Say the song name">🎤</button>' : ''}</div>
         <datalist id="song-list"></datalist>
         <div class="nextline" id="next-hint"></div>
         ${hint}
+        ${S.showWords && WORDS[v.letter] ? `<div class="hints words" aria-label="Word ideas">${WORDS[v.letter].split(' ').map(w => `<span>${esc(w.replace('_', ' '))}</span>`).join('')}</div>` : ''}
         <div class="row turnrow">
-          <button class="btn btn-primary" data-act="song-done">Done ✓</button>
-          <button class="btn btn-line btn-sm" data-act="hint">💡 Hint −5</button>
-          <button class="btn btn-line btn-sm" data-act="pass">Pass −1 ❤</button>
-          ${v.extraLeft ? '<button class="btn btn-line btn-sm" data-act="extra">⏱ +10s</button>' : ''}
-        </div>
-        ${WORDS[v.letter] ? `<button class="btn btn-text btn-sm" data-act="word-ideas" aria-expanded="${!!S.showWords}">${S.showWords ? 'Hide word ideas' : '💭 Stuck? Word ideas (free)'}</button>${S.showWords ? `<div class="hints words">${WORDS[v.letter].split(' ').map(w => `<span>${esc(w.replace('_', ' '))}</span>`).join('')}</div>` : ''}` : ''}`;
+          <button class="btn btn-primary" data-act="song-done">Done</button>
+          <button class="ico morebtn" data-act="turn-more" aria-label="More: word ideas, hint, pass, extra time" title="More">⋯</button>
+        </div>`;
       const check = () => {
         const s = ($('#in-song')?.value || '').trim(), f = (s.match(/[a-z]/i) || [''])[0].toUpperCase();
         // Suggestions only after 2 letters, so they help with spelling but don't give the answer away.
@@ -977,8 +975,7 @@ function renderAction() {
         const next = S.pickedLetter || nextLetterClient(s.split(/\s+/).pop() || '');
         hintEl.className = 'nextline' + (s && f !== v.letter ? ' warn' : '');
         hintEl.innerHTML = s && f !== v.letter ? `Has to start with <b>${esc(v.letter)}</b>`
-          : `Next singer gets <b class="nl">${next ? esc(next) : '…'}</b>${S.pickedLetter ? ' <span class="muted">(your pick)</span>' : ''}
-            <button class="btn btn-text btn-sm" data-act="pick-letter">${S.pickedLetter ? 'Change' : 'Choose a letter'}</button>`;
+          : `Next singer gets <b class="nl">${next ? esc(next) : '…'}</b>${S.pickedLetter ? ' <span class="muted">(your pick)</span>' : ''}`;
       };
       $('#in-song').oninput = check;
       check();
@@ -1522,6 +1519,18 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  // Your turn's extras in one calm menu: word ideas, next letter, hint, extra time, pass.
+  'turn-more': () => {
+    const v = S.table; if (!v) return;
+    const item = (a, ico, title, sub) => `<button class="menu-item" data-act="${a}"><i aria-hidden="true">${ico}</i><span><b>${title}</b><small>${sub}</small></span></button>`;
+    modal(`<h3>More</h3><div class="menu">
+      ${WORDS[v.letter] ? item('word-ideas', '💭', S.showWords ? 'Hide word ideas' : 'Word ideas', 'Free · everyday words that start with ' + esc(v.letter)) : ''}
+      ${item('pick-letter', '🔤', 'Choose the next letter', S.pickedLetter ? 'Now: ' + esc(S.pickedLetter) : 'Instead of the song’s last letter')}
+      ${item('hint', '💡', 'Hint', 'Three song names · costs 5 points')}
+      ${v.extraLeft ? item('extra', '⏱', '10 more seconds', 'Once per game') : ''}
+      ${item('pass', '⏭', 'Pass', 'Skip this turn · lose 1 ❤')}
+    </div><div class="row"><button class="btn btn-text btn-sm" data-act="close">Close</button></div>`);
+  },
   lowdata: () => {
     S.lowData = !S.lowData; store.set('ak-lowdata', S.lowData ? 'on' : 'off');
     if (S.lowData) { stopAmbience(); if (S.camOn) camOff(); }
@@ -1602,8 +1611,8 @@ const ACT = {
   },
   'fix-use': arg => { closeModal(); const i = $('#in-song'); if (i) { i.value = arg; i.dispatchEvent(new Event('input')); } S.skipFix = true; ACT['song-done'](); },
   'fix-keep': () => { closeModal(); S.skipFix = true; ACT['song-done'](); },
-  extra: () => send('turn:extra'),
-  'word-ideas': () => { S.showWords = !S.showWords; renderAction(); },
+  extra: () => { closeModal(); send('turn:extra'); },
+  'word-ideas': () => { closeModal(); S.showWords = !S.showWords; renderAction(); },
   // 3. Say the table code out loud: "K 7 M two P Q" becomes K7M2PQ, and joins when it has 6 characters.
   'say-code': () => {
     const r = new SpeechRec();
@@ -1723,8 +1732,8 @@ const ACT = {
   },
   'undo-pref': () => store.set('ak-undo', store.get('ak-undo') === 'off' ? 'on' : 'off'),
   'undo-done': () => { clearUndo(); $('#in-song')?.focus(); },
-  pass: () => send('turn:pass'),
-  hint: () => send('turn:hint'),
+  pass: () => { closeModal(); send('turn:pass'); },
+  hint: () => { closeModal(); send('turn:hint'); },
   vote: arg => send('vote', { vote: arg }),
   quick: arg => send('chat', { text: arg }),
   react: arg => { send('react', { emoji: arg }); const t = $('#react-tray'); if (t) t.hidden = true; },

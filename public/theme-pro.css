@@ -430,3 +430,17 @@ html.big .wrap, html.big .top, html.big .dock, html.big .sheet, html.big .sheet-
 .helpbtn { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-weight: 600; }
 
 .langpick { justify-content: center; margin: 4px 0 10px; }
+
+/* Your turn: one big Done and a round ⋯ for the rest; the extras live in a calm menu. */
+.turnrow { display: flex; gap: 10px; align-items: center; flex-wrap: nowrap !important; }
+.turnrow .btn-primary { flex: 1; }
+.morebtn { flex: none; width: 48px; height: 48px; border-radius: 50%; border: 1px solid #c9cedb; background: var(--panel); color: var(--text); font-size: 22px; line-height: 1; }
+.menu { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 8px; text-align: left; }
+.menu-item { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 6px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); text-align: left; cursor: pointer; border-radius: 0; }
+.menu-item:last-child { border-bottom: 0; }
+.menu-item:active { background: var(--accent-soft); }
+.menu-item i { font-style: normal; font-size: 22px; width: 32px; text-align: center; }
+.menu-item span { display: flex; flex-direction: column; }
+.menu-item b { font-size: var(--fs-m); font-weight: 600; }
+.menu-item small { color: var(--muted); font-size: var(--fs-s); }
+.hints.words { flex-direction: row !important; flex-wrap: wrap; }

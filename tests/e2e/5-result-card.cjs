@@ -36,7 +36,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.type('#in-song', `${L}ilwale Ka Gaana`); await page.keyboard.press('Enter');
   for (let i = 0; i < 120 && !(await page.$('.trophy')); i++) {
     if (await page.$('[data-act=skip-bot]')) await page.$eval('[data-act=skip-bot]', e => e.click()).catch(() => {});
-    if (await page.$('#in-song')) await page.$eval('[data-act=pass]', e => e.click()).catch(() => {});
+    if (await page.$('#in-song')) { await page.$eval('[data-act=turn-more]', e => e.click()).catch(() => {}); await wait(150); await page.$eval('#modal-root [data-act=pass]', e => e.click()).catch(() => {}); }
     await wait(500);
   }
   await page.$eval('#modal-root [data-act=share-result]', e => e.click());

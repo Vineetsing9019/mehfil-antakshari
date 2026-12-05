@@ -101,9 +101,13 @@ const check = (name, ok, detail = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}
     check('no "last word" box to fill in', !(await A.$('#in-last')));
     const auto = await A.$eval('#next-hint .nl', e => e.textContent);
     check('next letter comes from the song name by itself', auto === 'L', auto);
-    const passPos = await A.evaluate(() => { const r = document.querySelector('[data-act=pass]').getBoundingClientRect(); return { inRow: !!document.querySelector('.turnrow [data-act=pass]'), bottom: r.bottom, dock: document.querySelector('.dock').getBoundingClientRect().top }; });
-    check('Pass is visible, in the row with Done', passPos.inRow && passPos.bottom < passPos.dock, JSON.stringify(passPos));
-    await A.$eval('[data-act=pick-letter]', e => e.click());
+    const row = await A.$$eval('.turnrow [data-act]', b => b.map(x => x.dataset.act).join(','));
+    check('your turn shows only Done and ⋯ More', row === 'song-done,turn-more', row);
+    await A.$eval('[data-act=turn-more]', e => e.click());
+    await wait(250);
+    const menu = await A.$$eval('#modal-root .menu-item', b => b.map(x => x.dataset.act).join(','));
+    check('⋯ More holds word ideas, next letter, hint, extra time and pass', ['pick-letter', 'hint', 'pass'].every(a => menu.includes(a)), menu);
+    await A.$eval('#modal-root [data-act=pick-letter]', e => e.click());
     await wait(250);
     const az = await A.$$eval('#modal-root .az [data-act=set-letter]', b => b.map(x => x.textContent).join(''));
     check('"Choose a letter" opens A to Z', az === 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', az);
