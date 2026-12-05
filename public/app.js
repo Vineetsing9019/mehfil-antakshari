@@ -447,6 +447,7 @@ function showLobby() {
 const lastTable = () => { try { return JSON.parse(store.get('ak-last') || 'null'); } catch { return null; } };
 function leaveLocal() {
   keepAwake(false);
+  document.body.classList.remove('myturn');
   const lt = lastTable(); if (lt) { lt.left = true; lt.at = Date.now(); store.set('ak-last', JSON.stringify(lt)); }
   if (S.updateReady) { location.reload(); return; } // a newer Mehfil is waiting
   S.table = null;
@@ -748,6 +749,8 @@ function renderTable() {
   if (v.type === 'game' && v.state === 'playing' && v.turn === S.token && v.turn + ':' + v.trail.length !== S.lastTurnKey) {
     S.draft = {}; S.pickedLetter = null; S.showWords = false;
   }
+  // Your turn: a smaller stage, so the letter, time, song box and Done fit one phone screen.
+  document.body.classList.toggle('myturn', v.type === 'game' && v.state === 'playing' && v.turn === S.token && !v.verifying);
   renderStage();
   renderAction();
   renderSheet();
@@ -768,7 +771,7 @@ function renderTable() {
       S.pickedLetter = null;
       $('#sr').textContent = `Your turn. Sing a song starting with ${v.letter}.`;
       // Bring the song box and the Done button into view, clear of the bottom bar.
-      setTimeout(() => $('#t-action')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+      setTimeout(() => $('#t-action')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60);
     }
     // Someone else's turn: back to the top, so the stage and the top bar (code, Leave) are in view.
     if (v.turn !== S.token && window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1083,6 +1086,11 @@ function openSchedule() {
 const watching = () => { try { return JSON.parse(store.get('ak-watch') || '[]'); } catch { return []; } };
 // "More settings" stays open or closed across table updates.
 document.addEventListener('toggle', e => { if (e.target.matches?.('.more-set')) S.moreSet = e.target.open; }, true);
+// Phones: when the keyboard opens, keep the box you are typing in (and its button) in view.
+window.visualViewport?.addEventListener('resize', () => {
+  const a = document.activeElement;
+  if (a?.matches?.('input, textarea') && !a.closest('.sheet, .sheet-panel')) setTimeout(() => a.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
+});
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');

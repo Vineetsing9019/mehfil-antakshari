@@ -458,3 +458,11 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 .more-set summary::-webkit-details-marker { display: none; }
 .more-set summary::after { content: " ›"; }
 .more-set[open] summary::after { content: " ⌄"; }
+
+/* Your turn: the stage shrinks so everything fits one phone screen (no scrolling mid-turn). */
+body.myturn .stage { width: min(270px, 72%); }
+body.myturn .seat { width: 70px; }
+body.myturn .seat .av { width: 40px; height: 40px; font-size: 18px; }
+body.myturn .center .eq, body.myturn .upnext { display: none; }
+body.myturn .letter { font-size: 54px !important; }
+body.myturn .yourturn { margin-top: 6px; }
