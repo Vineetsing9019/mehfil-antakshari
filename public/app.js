@@ -1334,6 +1334,7 @@ function renderParty() {
     const ranked = [...P.players].sort((a, b) => (b.lives > 0) - (a.lives > 0) || b.score - a.score);
     h = `<div class="pcenter"><div class="trophy">🏆</div><h2>${esc(ranked[0].name)} wins!</h2>
       <p class="muted">${P.songs.length} song${P.songs.length === 1 ? '' : 's'} sung</p>
+      ${chainHtml(P.songs.slice(-12), n => n)}
       <div class="board">${ranked.map((p, i) => `<div class="${i === 0 ? 'win' : ''}"><span>${i + 1}.</span><span class="n">${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>
       <button class="btn btn-primary btn-block btn-lg" data-act="party-again">Play again</button>
       <button class="btn btn-text btn-block" data-act="party-setup">Change singers</button></div>`;
@@ -1492,6 +1493,11 @@ function replayBtn(v) {
   const r = S.rec;
   if (!r?.url || r.key !== v.turn + ':' + v.trail.length) return '';
   return `<button class="btn btn-text btn-sm replay" data-act="replay">${r.audio && !r.audio.paused ? '⏸ Stop' : '▶ Replay their turn'}</button>`;
+}
+// The song chain: each letter, and the song that carried it on to the next one (swipe along it).
+function chainHtml(steps, who) {
+  if (!steps.length) return '';
+  return `<h4 class="sec chain-h">Song chain</h4><div class="chain" role="list" aria-label="Song chain"><span class="cl" role="listitem">${esc(steps[0].from || '')}</span>${steps.map(s => `<span class="cs" role="listitem"><b>🎵 ${esc(s.song || 'A song')}</b><small>${esc(who(s.by))}${s.dedic ? ' · 💐 ' + esc(who(s.dedic)) : ''}</small></span><span class="cl" role="listitem">${esc(s.next || '')}</span>`).join('')}</div>`;
 }
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
@@ -1666,7 +1672,7 @@ function showOver() {
   const pod = ranked.length >= 2 ? `<div class="podium">${[1, 0, 2].map(i => ranked[i]).map((p, k) => p ? `<div class="pod p${[2, 1, 3][k]}">${av(p)}<b>${esc(p.name.split(' ')[0])}</b><small>${p.score} pts</small><span>${[2, 1, 3][k]}</span></div>` : '').join('')}</div>` : '<div class="trophy">🏆</div>';
   modal(`${pod}<h3>${mine ? 'You won the mehfil!' : esc(winnerName)}</h3>
     <p>${v.trail.filter(t => t.song).length} song${v.trail.filter(t => t.song).length === 1 ? '' : 's'} sung</p>
-    ${v.trail.some(t => t.song) ? `<ol class="recap">${v.trail.filter(t => t.song).slice(-12).map(t => `<li>🎵 ${esc(t.song)} <span class="muted">· ${esc(v.members.find(m => m.token === t.by)?.name.split(' ')[0] || '')}</span></li>`).join('')}</ol>` : ''}
+    ${chainHtml(v.trail.filter(t => t.song).slice(-12), tok => v.members.find(m => m.token === tok)?.name.split(' ')[0] || '')}
     ${v.crowdFav ? `<p>🎉 Crowd favourite: <b>${esc(v.members.find(m => m.token === v.crowdFav)?.name || '')}</b></p>` : ''}
     ${bestMoments(v)}
     <div class="board">${ranked.map((p, i) => `<div class="${p.token === v.winnerToken ? 'win' : ''}"><span>${i + 1}.</span>${av(p)}<span class="n">${esc(p.name)}${p.team ? ' · ' + p.team : ''}</span><b>${p.score}</b></div>`).join('')}</div>
@@ -2258,7 +2264,14 @@ async function resultCard(v) {
   // a few songs
   g.textAlign = 'center'; g.fillStyle = '#5d6475'; g.font = '400 34px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   const songsTop = 640 + ranked.length * 96 + 50;
-  songs.slice(-3).forEach((t, i) => g.fillText(`🎵 ${t.song}`, W / 2, songsTop + i * 52));
+  // The song chain as letters (A → N → R …), then the last two songs.
+  const letters = songs.length ? [songs[0].from, ...songs.map(t => t.next)].filter(Boolean) : [];
+  if (letters.length) {
+    g.fillStyle = gold; g.font = '700 40px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    g.fillText((letters.length > 9 ? '… ' : '') + letters.slice(-9).join(' → '), W / 2, songsTop);
+    g.fillStyle = '#5d6475'; g.font = '400 34px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  }
+  songs.slice(-2).forEach((t, i) => g.fillText(`🎵 ${t.song}`, W / 2, songsTop + (letters.length ? 62 : 0) + i * 52));
   // footer
   g.fillStyle = gold; g.font = '600 38px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   g.fillText('Play with me on Mehfil', W / 2, 1275);
