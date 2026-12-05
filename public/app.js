@@ -1129,6 +1129,24 @@ document.addEventListener('dblclick', e => {
   st.appendChild(b); setTimeout(() => b.remove(), 900);
   if (S.sfx) navigator.vibrate?.(12);
 });
+// Press and hold a singer's seat to open their profile.
+(() => {
+  let timer = null, x0 = 0, y0 = 0;
+  document.addEventListener('pointerdown', e => {
+    const seat = e.target.closest?.('#t-stage .seat');
+    if (!seat) return;
+    x0 = e.clientX; y0 = e.clientY;
+    timer = setTimeout(() => {
+      timer = null;
+      const m = S.table?.members.find(x => x.name === seat.title);
+      if (m && m.token !== S.token) { if (S.sfx) navigator.vibrate?.(20); S.ptab = 'photos'; openProfile(m.token); }
+    }, 550);
+  });
+  const stop = () => { clearTimeout(timer); timer = null; };
+  document.addEventListener('pointerup', stop);
+  document.addEventListener('pointercancel', stop);
+  document.addEventListener('pointermove', e => { if (timer && Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) > 8) stop(); });
+})();
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');

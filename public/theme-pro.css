@@ -523,3 +523,5 @@ body.myturn .yourturn { margin-top: 6px; }
 .ringed.busy { background: var(--line) !important; }
 .av.on { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent) !important; }
 .av.away { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--line) !important; }
+
+.seat { -webkit-touch-callout: none; cursor: pointer; }
