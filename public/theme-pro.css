@@ -489,3 +489,7 @@ body.myturn .yourturn { margin-top: 6px; }
 .home { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 .top .mechip { display: none !important; }
 @media (prefers-color-scheme: dark) { .hometabs { background: rgba(24, 27, 36, .96); } }
+
+.backbtn { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--text); display: grid; place-items: center; }
+.t-top { flex-wrap: nowrap !important; }
+.t-top .t-id { flex: 1; min-width: 0; }

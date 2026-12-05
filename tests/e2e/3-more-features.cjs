@@ -150,7 +150,7 @@ const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'}  $
   await A.$eval('[data-act=sheet-close]', e => e.click()).catch(() => {});
 
   // Leave during an AI singer's turn: back home, and still nothing spoken.
-  await A.$eval('.t-btns [data-act=leave]', e => e.click());
+  await A.$eval('.t-top [data-act=leave]', e => e.click());
   await wait(200);
   if (await A.$('#modal-root [data-act=leave-yes]')) await A.$eval('#modal-root [data-act=leave-yes]', e => e.click());
   await wait(1200);

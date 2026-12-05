@@ -149,7 +149,7 @@ const check = (name, ok, detail = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}
   await A.screenshot({ path: OUT + '6-settings.png' });
   await A.$eval('[data-act=sheet-close]', e => e.click());
   await wait(200);
-  await A.$eval('.t-btns [data-act=leave]', e => e.click());
+  await A.$eval('.t-top [data-act=leave]', e => e.click());
   await wait(300);
   const ask = await A.$eval('#modal-root', e => e.innerText).catch(() => '');
   check('leaving mid-game asks first', ask.includes('Leave the game?'), ask.slice(0, 40));

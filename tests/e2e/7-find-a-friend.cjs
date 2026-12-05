@@ -62,7 +62,7 @@ const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'}  $
   check('Join takes you straight to their table', same);
 
   // a link-only table can't be joined from search
-  await A.$eval('.t-btns [data-act=leave]', e => e.click());
+  await A.$eval('.t-top [data-act=leave]', e => e.click());
   await wait(200);
   if (await A.$('#modal-root [data-act=leave-yes]')) await A.$eval('#modal-root [data-act=leave-yes]', e => e.click());
   await A.waitForSelector('#screen-lobby:not([hidden])');

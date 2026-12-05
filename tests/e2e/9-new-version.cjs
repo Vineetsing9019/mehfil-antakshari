@@ -54,7 +54,7 @@ const newDeploy = () => { const t = new Date(); fs.utimesSync(APP, t, t); }; // 
   const toast = await page.$eval('#toasts', t => t.innerText);
   check('at a table, no sudden reload', (await loads()) === atTable && !(await page.$eval('#screen-table', e => e.hidden)));
   check('at a table, it says it will refresh after you leave', toast.includes('Mehfil was updated'), toast.split('\n').pop());
-  await page.$eval('.t-btns [data-act=leave]', e => e.click());
+  await page.$eval('.t-top [data-act=leave]', e => e.click());
   await wait(2500);
   check('leaving the table loads the new version', (await loads()) === atTable + 1, `loads ${atTable} → ${await loads()}`);
 
