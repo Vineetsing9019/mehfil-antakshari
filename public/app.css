@@ -503,7 +503,6 @@ details.about p{text-align:left;margin-top:8px}
 /* first-screen demo: singers pass the letter along */
 .demo{height:76px;margin:0 auto 14px;max-width:440px;overflow:hidden}
 .demo-card{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid var(--line);text-align:left}
-.demo-card.in{animation:demoin .5s cubic-bezier(.2,.8,.2,1)}
 .demo-card .av{width:44px;height:44px}
 .dc-text{flex:1;min-width:0;display:flex;flex-direction:column}
 .dc-text small{font-size:12px;color:var(--muted)}
@@ -513,7 +512,6 @@ details.about p{text-align:left;margin-top:8px}
 .dc-next small{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
 .dc-next span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:linear-gradient(140deg,var(--gold),var(--saffron));color:#2a1200;font-weight:800;font-size:18px;box-shadow:0 0 18px rgba(255,193,69,.5)}
 .demo-card.in .dc-next span{animation:pop .6s .35s both}
-@keyframes demoin{from{opacity:0;transform:translateX(40px)}}
 /* screen changes cross-fade (where the browser supports it) */
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
 

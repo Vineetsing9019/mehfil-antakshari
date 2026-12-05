@@ -411,22 +411,28 @@ const DEMO = [['Riya Sharma', 'Raat Suhani', 'N'], ['Aarav Mehta', 'Nadiya Kinar
 let demoI = 0;
 function demoStep() {
   const el = $('#demo-card');
-  if (!el || $('#screen-join').hidden) return;
+  if (!el || $('#screen-join').hidden || document.hidden) return;
   const [who, song, next] = DEMO[demoI++ % DEMO.length];
-  el.classList.remove('in');
-  void el.offsetWidth; // restart the animation
   el.innerHTML = `${av({ name: who })}<div class="dc-text"><small>${esc(who.split(' ')[0])} sings</small><b><span class="first">${esc(song[0])}</span>${esc(song.slice(1))}</b></div>
     <div class="dc-next"><small>next</small><span>${next}</span></div>`;
-  el.classList.add('in');
+  // Slide the next card in with the Web Animations API: no forced layout (the old restart trick cost one every 2.2 s).
+  if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    el.animate?.([{ opacity: 0, transform: 'translateX(40px)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+  }
 }
 setInterval(demoStep, 2200);
 // Welcome cards on the sign-up screen: swipe, tap a dot, or let them turn every 5 s until touched.
 const introTrack = $('#intro-track');
 const introGo = i => introTrack && introTrack.scrollTo({ left: introTrack.clientWidth * i, behavior: 'smooth' });
 if (introTrack) {
+  let dotsRaf = 0; // the dots update once per frame while the cards scroll, not on every scroll event
   introTrack.addEventListener('scroll', () => {
-    const i = Math.round(introTrack.scrollLeft / Math.max(1, introTrack.clientWidth));
-    $$('#intro-dots button').forEach((b, k) => b.classList.toggle('on', k === i));
+    if (dotsRaf) return;
+    dotsRaf = requestAnimationFrame(() => {
+      dotsRaf = 0;
+      const i = Math.round(introTrack.scrollLeft / Math.max(1, introTrack.clientWidth));
+      $$('#intro-dots button').forEach((b, k) => b.classList.toggle('on', k === i));
+    });
   }, { passive: true });
   ['pointerdown', 'touchstart', 'wheel'].forEach(ev => introTrack.addEventListener(ev, () => { S.introTouched = true; }, { passive: true }));
   setInterval(() => {
