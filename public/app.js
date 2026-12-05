@@ -1184,6 +1184,14 @@ function countUp() {
     else el.style.opacity = 0;
   }, { passive: true });
 })();
+// A heart pops from the Follow button.
+function heartPop(el) {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const r = el.getBoundingClientRect(), h = document.createElement('span');
+  h.className = 'heartpop'; h.textContent = '❤️';
+  h.style.left = (r.left + r.width / 2) + 'px'; h.style.top = (r.top + r.height / 2) + 'px';
+  document.body.appendChild(h); setTimeout(() => h.remove(), 900);
+}
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');
@@ -1782,7 +1790,10 @@ const ACT = {
   'no-photo': () => { if (S.form) { S.form.draft.photo = null; S.form.draft.photoChanged = true; renderProfileForm(S.form.sel, { mode: S.form.mode, draft: S.form.draft }); } },
   'rm-post': arg => { if (S.form) { S.form.draft.posts.splice(Number(arg), 1); S.form.draft.postsChanged = true; renderProfileForm(S.form.sel, { mode: S.form.mode, draft: S.form.draft }); } },
   lightbox: arg => modal(`<div class="lightbox"><img src="${esc(arg)}" alt=""></div>`),
-  follow: arg => send('follow', { token: arg }),
+  follow: (arg, el) => {
+    send('follow', { token: arg });
+    if (el && !/Following|★/.test(el.textContent)) heartPop(el);
+  },
   // 24. Block asks first (Cancel is the main button); after a report you can also block in one tap.
   block: arg => {
     const p = S.lobby.people.find(x => x.token === arg) || S.table?.members.find(m => m.token === arg);
