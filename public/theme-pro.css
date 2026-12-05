@@ -555,3 +555,8 @@ h3.ig-name { margin: 0; font-size: var(--fs-m) !important; }
 .ptab-body .recent { border: 0; padding: 0; margin: 0; list-style: none; }
 .pempty { text-align: center; padding: 34px 0; }
 .ig-foot { justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+
+.ptr { position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top)); z-index: 60; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--panel); border: 1px solid var(--line); box-shadow: 0 6px 18px rgba(16, 24, 40, .15); opacity: 0; transform: translate(-50%, -40px); pointer-events: none; color: var(--accent); }
+.ptr .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; }
+.ptr.on .spin { animation: spin .8s linear infinite; }

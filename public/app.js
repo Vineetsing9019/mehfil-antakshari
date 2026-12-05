@@ -1164,6 +1164,26 @@ function countUp() {
     el.textContent = '0'; requestAnimationFrame(step);
   });
 }
+// Pull down on home to refresh (the leaderboard and lists), with a spinner.
+(() => {
+  let y0 = null, pulled = 0;
+  const ind = () => $('#ptr') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'ptr', className: 'ptr', innerHTML: '<span class="spin"></span>' }));
+  document.addEventListener('touchstart', e => {
+    y0 = !$('#screen-lobby').hidden && window.scrollY <= 0 && !$('#modal-root .sheet') && !$('#party:not([hidden])') ? e.touches[0].clientY : null; pulled = 0;
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    pulled = Math.max(0, e.touches[0].clientY - y0);
+    const el = ind(); el.style.opacity = Math.min(1, pulled / 70); el.style.transform = `translate(-50%, ${Math.min(pulled, 90) - 30}px) rotate(${pulled * 3}deg)`;
+  }, { passive: true });
+  document.addEventListener('touchend', () => {
+    if (y0 === null) return;
+    y0 = null;
+    const el = ind();
+    if (pulled > 70) { el.classList.add('on'); loadBoard(); renderLobby(); setTimeout(() => { el.classList.remove('on'); el.style.opacity = 0; toast('Up to date ✓'); }, 700); }
+    else el.style.opacity = 0;
+  }, { passive: true });
+})();
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');
