@@ -857,7 +857,10 @@ function renderStage() {
   const nextUp = v.state === 'playing' && v.type === 'game' && (v.upNext || []).length
     ? `<div class="upnext"><span>Next up</span>${v.upNext.map(t => v.members.find(m => m.token === t)).filter(Boolean)
       .map(m => `<span class="un${m.token === S.token ? ' me' : ''}">${av(m)}${m.token === S.token ? 'You' : esc(m.name.split(' ')[0])}</span>`).join('')}</div>` : '';
-  $('#t-stage').innerHTML = `<div class="stage" id="stage"><div class="rug"></div>${ring}<div class="center">${center}</div>${seats}${verify}</div>${lyric}${nextUp}${teamLine}${crowd}`;
+  // Sur meter: the note being sung, as Sa Re Ga (surTick fills it in, about 12 times a second).
+  const sur = v.state === 'playing' && v.type === 'game' ? `<div class="sur" id="sur"${S.surOn ? '' : ' hidden'}><canvas width="240" height="44" aria-hidden="true"></canvas><div class="sur-t"><b>—</b><small>Sur meter</small></div></div>` : '';
+  $('#t-stage').innerHTML = `<div class="stage" id="stage"><div class="rug"></div>${ring}<div class="center">${center}</div>${seats}${verify}</div>${lyric}${sur}${nextUp}${teamLine}${crowd}`;
+  surTick(true);
   if (v.state === 'playing' && v.type === 'game') tickOnce();
   S.shownLetter = v.state === 'playing' ? v.letter : null; // 11. the letter pops in only when it changes
 }
@@ -1346,6 +1349,109 @@ document.addEventListener('keydown', e => {
     if (next) next.focus(); else e.target.blur();
   }
 });
+/* ---------- Sur meter: the note being sung, as Sa Re Ga, live on the stage ---------- */
+// Sa is the singer's own first steady note, so it fits any voice and any key. It is worked out on this phone; nothing is sent.
+const SWARAS = ['Sa', 're', 'Re', 'ga', 'Ga', 'ma', 'Ma', 'Pa', 'dha', 'Dha', 'ni', 'Ni'];
+S.pitchAn = new Map();
+function pitchAnalyserFor(token) {
+  const stream = token === S.token ? S.local : S.peers.get(token)?.stream;
+  if (!stream || !stream.getAudioTracks().length) return null;
+  if (S.pitchAn.has(stream.id)) return S.pitchAn.get(stream.id);
+  try {
+    const an = audioCtx().createAnalyser();
+    an.fftSize = 2048;
+    an._buf = new Float32Array(2048); an._half = new Float32Array(1024); an._d = new Float32Array(600);
+    audioCtx().createMediaStreamSource(stream).connect(an);
+    S.pitchAn.set(stream.id, an);
+    return an;
+  } catch { return null; }
+}
+// The pitch, by the YIN method, on a half-rate copy of the last 2048 samples (a fraction of a millisecond).
+function detectPitch(an) {
+  an.getFloatTimeDomainData(an._buf);
+  const b = an._buf, h = an._half, n = h.length;
+  let rms = 0;
+  for (let i = 0; i < n; i++) { const x = (b[2 * i] + b[2 * i + 1]) / 2; h[i] = x; rms += x * x; }
+  if (Math.sqrt(rms / n) < 0.01) return 0;
+  const rate = audioCtx().sampleRate / 2, W = n >> 1;
+  const minT = Math.max(2, Math.floor(rate / 1000)), maxT = Math.min(W - 2, Math.floor(rate / 70));
+  const d = an._d.length >= maxT + 2 ? an._d : (an._d = new Float32Array(maxT + 2));
+  let sum = 0, T = -1;
+  d[0] = 1;
+  for (let t = 1; t <= maxT + 1; t++) {
+    let s = 0;
+    for (let i = 0; i < W; i++) { const x = h[i] - h[i + t]; s += x * x; }
+    sum += s; d[t] = sum ? s * t / sum : 1;
+  }
+  for (let t = minT; t <= maxT; t++) if (d[t] < 0.15) { while (t < maxT && d[t + 1] < d[t]) t++; T = t; break; }
+  if (T < 0) return 0;
+  const a = d[T - 1], c = d[T + 1], m = d[T], den = a + c - 2 * m;
+  const f = rate / (T + (den ? (a - c) / (2 * den) : 0));
+  return f > 60 && f < 1100 ? f : 0;
+}
+function surTick(redraw) {
+  const box = $('#sur');
+  if (!box) return;
+  if (redraw) { if (S.sur && S.surOn) drawSur(box); return; }
+  const now = performance.now();
+  if (now - (S.surAt || 0) < 80) return;
+  S.surAt = now;
+  const v = S.table;
+  const key = v && v.turn + ':' + v.trail.length;
+  const singer = v && v.state === 'playing' && v.type === 'game' && !v.verifying && v.members.find(m => m.token === v.turn);
+  const an = singer && !singer.bot && store.get('ak-sur') !== 'off' ? pitchAnalyserFor(v.turn) : null;
+  if (!an) {
+    // The line stays up while the table votes on that turn; otherwise it hides.
+    if (S.surOn && !(v?.verifying && S.sur?.key === key)) { S.surOn = false; box.hidden = true; }
+    return;
+  }
+  if (!S.sur || S.sur.key !== key) {
+    S.sur = { key, sa: 0, cand: [], hist: [], good: 0, voiced: 0, name: '—', sub: 'Finding Sa…' };
+    S.surOn = false; box.hidden = true;
+  }
+  const sr = S.sur, f = detectPitch(an);
+  let semis = null;
+  if (f) {
+    if (!sr.sa) {
+      sr.cand.push(f); if (sr.cand.length > 5) sr.cand.shift();
+      const med = [...sr.cand].sort((x, y) => x - y)[2];
+      if (sr.cand.length === 5 && sr.cand.every(x => Math.abs(1200 * Math.log2(x / med)) < 40)) sr.sa = med;
+    }
+    if (sr.sa) {
+      semis = 12 * Math.log2(f / sr.sa);
+      const near = Math.round(semis), cents = (semis - near) * 100;
+      sr.voiced++; if (Math.abs(cents) < 25) sr.good++;
+      sr.name = SWARAS[((near % 12) + 12) % 12];
+      sr.inTune = Math.abs(cents) < 25;
+    }
+  } else if (!sr.sa) sr.cand = [];
+  if (sr.sa) sr.sub = sr.voiced >= 10 ? `In tune ${Math.round(100 * sr.good / sr.voiced)}%` : 'Sa = first steady note';
+  sr.hist.push(semis); if (sr.hist.length > 60) sr.hist.shift();
+  // It appears only once someone is really singing (a silent or muted mic shows nothing).
+  if (!S.surOn && (sr.sa || sr.cand.length >= 3)) { S.surOn = true; box.hidden = false; }
+  if (S.surOn) drawSur(box);
+}
+function drawSur(box) {
+  const sr = S.sur, c = box.querySelector('canvas'), g = c.getContext('2d');
+  const W = c.width, H = c.height, y = s => H - 4 - (s + 5) / 22 * (H - 8);
+  if (!S.surInk) S.surInk = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#3c4fd6';
+  g.clearRect(0, 0, W, H);
+  g.lineWidth = 1; g.strokeStyle = 'rgba(128,128,128,.28)';
+  [0, 7, 12].forEach(s => { g.beginPath(); g.moveTo(0, y(s)); g.lineTo(W, y(s)); g.stroke(); }); // Sa, Pa, upper Sa
+  g.lineWidth = 2.5; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = S.surInk;
+  g.beginPath();
+  let pen = false;
+  sr.hist.forEach((s, i) => {
+    const x = i * (W - 1) / 59;
+    if (s == null || s < -5 || s > 17) { pen = false; return; }
+    if (pen) g.lineTo(x, y(s)); else g.moveTo(x, y(s));
+    pen = true;
+  });
+  g.stroke();
+  box.querySelector('b').textContent = sr.sa ? sr.name : '—';
+  box.querySelector('small').textContent = sr.sub;
+  box.classList.toggle('tune', !!sr.inTune && sr.hist[sr.hist.length - 1] != null);
+}
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');
@@ -1467,6 +1573,7 @@ function renderSheet() {
       </div>
       <label class="switch">Undo for 2.5 s after Done <input type="checkbox" ${store.get('ak-undo') !== 'off' ? 'checked' : ''} data-act="undo-pref" aria-label="Undo after Done"></label>
       <label class="switch">Low-data mode (no video or photos) <input type="checkbox" ${S.lowData ? 'checked' : ''} data-act="lowdata" aria-label="Low-data mode"></label>
+      <label class="switch">Sur meter (the note being sung, as Sa Re Ga) <input type="checkbox" ${store.get('ak-sur') !== 'off' ? 'checked' : ''} data-act="sur-pref" aria-label="Sur meter"></label>
     </details>
     <button class="btn btn-text btn-block" data-act="leave" style="margin-top:14px">Leave table</button>`;
 }
@@ -1787,6 +1894,7 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  'sur-pref': () => { store.set('ak-sur', store.get('ak-sur') === 'off' ? 'on' : 'off'); S.surOn = false; S.sur = null; if (S.table) renderStage(); },
   // Party mode: one phone passed around, no internet.
   'party-close': () => {
     if (P && ['pass', 'turn', 'pick'].includes(P.step) && P.songs.length && !confirm('End this party game?')) return;
@@ -2208,7 +2316,7 @@ function seatLevels() {
     el.style.setProperty('--lvl', Math.min(1, peak / 200).toFixed(2));
   });
 }
-(function tick() { tickOnce(); seatLevels(); requestAnimationFrame(tick); })();
+(function tick() { tickOnce(); seatLevels(); surTick(); requestAnimationFrame(tick); })();
 // 55. No internet: say so plainly; Socket.IO reconnects by itself when the connection is back.
 window.addEventListener('offline', () => { $('#netbar').textContent = "You're offline. Mehfil will reconnect when you're back."; $('#netbar').hidden = false; });
 window.addEventListener('online', () => { $('#netbar').textContent = 'Reconnecting…'; if (socket.connected) $('#netbar').hidden = true; });

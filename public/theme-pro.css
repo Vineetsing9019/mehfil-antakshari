@@ -604,3 +604,14 @@ body.partying { overflow: hidden; }
 .pscores span.out { opacity: .45; text-decoration: line-through; }
 .party .board { text-align: left; }
 #boot-party { margin-top: 18px; }
+
+/* Sur meter: the note being sung, as Sa Re Ga (5 Dec) */
+.sur { display: flex; align-items: center; gap: 12px; margin: 8px auto 0; max-width: 360px; padding: 6px 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+.sur[hidden] { display: none; }
+.sur canvas { flex: 1; min-width: 0; width: 100%; height: 44px; }
+.sur-t { display: flex; flex-direction: column; align-items: center; min-width: 74px; }
+.sur-t b { font-size: 22px; font-weight: 700; line-height: 1.1; color: var(--text); }
+.sur.tune .sur-t b { color: var(--teal); }
+.sur-t small { font-size: 11px; color: var(--muted); white-space: nowrap; }
+body.myturn .sur { margin-top: 4px; padding: 4px 10px; }
+body.myturn .sur canvas { height: 32px; }
