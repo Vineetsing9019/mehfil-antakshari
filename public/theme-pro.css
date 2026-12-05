@@ -506,3 +506,9 @@ body.myturn .yourturn { margin-top: 6px; }
 .toasts { top: calc(10px + env(safe-area-inset-top)) !important; bottom: auto !important; align-items: center; }
 .toast { border-radius: 999px !important; padding: 10px 18px !important; width: fit-content; max-width: 100%; text-align: center; font-size: var(--fs-s) !important; animation: toastin .3s cubic-bezier(.2, .8, .2, 1) !important; }
 @keyframes toastin { from { transform: translateY(-16px); opacity: 0; } }
+
+/* Every button is a pill. */
+.btn { border-radius: 999px !important; }
+/* iPhone notch and home bar: nothing sits under them. */
+.top { padding-top: max(22px, calc(env(safe-area-inset-top) + 8px)) !important; }
+.wrap { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
