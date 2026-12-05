@@ -2488,7 +2488,7 @@ const ageOk = () => { try { return sessionStorage.getItem(AGE_KEY) === 'yes'; } 
 function ageGate() {
   const g = $('#agegate');
   g.innerHTML = `<div class="agebox">
-      <img class="agelogo" src="/icon-96.png" alt="" width="72" height="72">
+      <picture><source srcset="/icon-96.webp" type="image/webp"><img class="agelogo" src="/icon-96.png" alt="" width="72" height="72"></picture>
       <h2 id="age-title">Are you 16 or older?</h2>
       <p>Mehfil is a live singing app with voice and video calls, made for people aged 16 and up.</p>
       <button class="btn btn-primary btn-block btn-lg" data-act="age-yes">Yes, I'm 16+</button>

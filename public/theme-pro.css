@@ -677,3 +677,7 @@ html:not(.tv) .tvbar { display: none; }
 .sheethead h3 { margin: 0 !important; font-size: var(--fs-m) !important; white-space: nowrap; }
 .sheethead > :first-child { justify-self: start; }
 .sheethead > :last-child { justify-self: end; }
+
+/* The logo is a 3 KB WebP (a PNG for old phones); the <picture> wrapper must not change the layout (5 Dec). */
+.brand picture, .agebox picture { display: contents; }
+.brand picture > source, .agebox picture > source { display: none; }
