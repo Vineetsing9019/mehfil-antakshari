@@ -941,11 +941,15 @@ function tickOnce() {
   const v = S.table;
   if (!v || !v.turnEndsAt) return;
   const left = Math.max(0, v.turnEndsAt - (Date.now() + S.offset));
-  const p = $('#ring-prog'); if (p) p.style.strokeDashoffset = String(100 - 100 * left / v.turnMs);
+  // This runs every frame, so each value is written only when it changes (a write is a style or layout update).
+  const p = $('#ring-prog'), off = (100 - 100 * left / v.turnMs).toFixed(2);
+  if (p && p.dataset.off !== off) { p.dataset.off = off; p.style.strokeDashoffset = off; }
   // 9. The same time left as a ring around the singer's photo.
-  const seat = $('#t-stage .seat.turn'); if (seat) { seat.style.setProperty('--p', (left / v.turnMs).toFixed(3)); seat.classList.toggle('low', left < 10000); }
+  const seat = $('#t-stage .seat.turn'), frac = (left / v.turnMs).toFixed(3);
+  if (seat && seat.dataset.p !== frac) { seat.dataset.p = frac; seat.style.setProperty('--p', frac); seat.classList.toggle('low', left < 10000); }
   $('#ring')?.classList.toggle('low', left < 10000);
-  const s = $('#secs'); if (s) s.textContent = Math.ceil(left / 1000) + 's left';
+  const s = $('#secs'), txt = Math.ceil(left / 1000) + 's left';
+  if (s && s.textContent !== txt) s.textContent = txt;
   const sec = Math.ceil(left / 1000);
   if (v.turn === S.token && !v.verifying && left > 0 && sec <= 5 && sec !== S.tickSec) { S.tickSec = sec; tickSound(); navigator.vibrate?.(40); }
   animateEq(v);
@@ -961,7 +965,8 @@ function animateEq(v) {
   const t = performance.now() / 1000;
   bars.forEach((b, i) => {
     const x = botSinging ? Math.abs(Math.sin(t * 6 + i * .7) * Math.sin(t * 2.3 + i * .3)) * .9 : an ? an._buf[i + 1] / 255 : 0;
-    b.style.height = (x * 30) + 'px'; // nothing shows behind the letter while nobody sings
+    const k = x.toFixed(2); // scaleY moves the bar without a layout; 0 = nothing behind the letter while nobody sings
+    if (b.dataset.k !== k) { b.dataset.k = k; b.style.transform = `scaleY(${k})`; }
   });
 }
 
@@ -2466,7 +2471,8 @@ function seatLevels() {
     an.getByteFrequencyData(an._buf);
     let peak = 0;
     for (let i = 1; i < an._buf.length; i++) if (an._buf[i] > peak) peak = an._buf[i];
-    el.style.setProperty('--lvl', Math.min(1, peak / 200).toFixed(2));
+    const lvl = (Math.round(Math.min(1, peak / 200) * 10) / 10).toFixed(1); // ten steps are plenty, and silence writes nothing
+    if (el.dataset.lvl !== lvl) { el.dataset.lvl = lvl; el.style.setProperty('--lvl', lvl); }
   });
 }
 (function tick() { tickOnce(); seatLevels(); surTick(); requestAnimationFrame(tick); })();

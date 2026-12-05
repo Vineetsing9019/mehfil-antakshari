@@ -714,3 +714,9 @@ html.tv .center .deva { font-size: 4vh; }
   .sheet.full { min-height: 88dvh; max-height: 96dvh; }
 }
 @media (min-width: 641px) { .sheet.full { max-height: 92dvh; } }
+
+/* Smooth on slow phones (5 Dec): the sound bars move with transform (no layout each frame), and the voice level is a
+   thin ring around whoever is making sound (like a video call), drawn with opacity only. */
+.center .lrow .eq i { height: 30px; transform: scaleY(0); transform-origin: center; will-change: transform; }
+.seat .seatav::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--teal); opacity: calc(var(--lvl, 0) * 1.4); transition: opacity .12s linear; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .seat .seatav::after { transition: none; } }

@@ -13,7 +13,7 @@ const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'}  $
 
 // Runs in the page: lists every overlap on the stage.
 const MEASURE = () => {
-  document.querySelectorAll('#eq i').forEach(i => { i.style.height = '30px'; }); // the tallest the bars get
+  document.querySelectorAll('#eq i').forEach(i => { i.style.transform = 'none'; }); // the tallest the bars get
   const R = e => e.getBoundingClientRect();
   const textBox = el => { const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect(); return b.width ? b : null; };
   const union = els => { const r = els.map(R).filter(x => x.height); return r.length ? { left: Math.min(...r.map(x => x.left)), right: Math.max(...r.map(x => x.right)), top: Math.min(...r.map(x => x.top)), bottom: Math.max(...r.map(x => x.bottom)), height: 1 } : null; };
