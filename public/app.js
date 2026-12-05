@@ -232,7 +232,8 @@ function show(id) {
     if (was !== id) window.scrollTo(0, 0);
   };
   const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  if (was && was !== id && was !== 'boot' && document.startViewTransition && !calm) {
+  // A hidden tab (Mehfil in the background) has nothing to animate, and its transition would wait until it is shown again.
+  if (was && was !== id && was !== 'boot' && document.startViewTransition && !calm && document.visibilityState === 'visible') {
     // The browser snapshots the old screen, then runs apply() and cross-fades to the new one.
     // A second screen change can cancel this fade; that is fine (the screen still changes), so ignore it.
     // 3. Going into a table slides in from the right; coming back slides the other way.

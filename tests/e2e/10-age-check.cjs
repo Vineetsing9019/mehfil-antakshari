@@ -63,7 +63,8 @@ const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'}  $
   check('No never connects to the server', B.__ws.length === 0);
   await B.screenshot({ path: OUT_DIR + 'age-no.png' });
 
-  // 3. an invite link does nothing until Yes
+  // 3. an invite link does nothing until Yes (back to the first tab: A2 was opened after it, so A is in the background)
+  await A.bringToFront();
   await A.goto(BASE + '/', { waitUntil: 'domcontentloaded' });
   await A.waitForSelector('#screen-lobby:not([hidden])', { timeout: 15000 });
   await wait(1500);
