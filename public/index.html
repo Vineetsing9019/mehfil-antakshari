@@ -69,7 +69,7 @@
       <h1 class="hero-line">Play Antakshari with friends</h1>
       <p class="sub">Sing a song. Pass its last letter.</p>
       <div class="intro" id="intro" aria-roledescription="carousel" aria-label="How Mehfil works">
-        <div class="intro-track" id="intro-track">
+        <div class="intro-track" id="intro-track" tabindex="0" role="region" aria-label="How Mehfil works (scroll sideways)">
           <div class="intro-card"><div class="demo" aria-hidden="true"><div class="demo-card" id="demo-card"></div></div><p>Sing any song. Its last letter goes to the next singer.</p></div>
           <div class="intro-card"><div class="intro-ico" aria-hidden="true">👍</div><b>The table votes</b><p>Everyone votes on each song. Win points and keep your hearts.</p></div>
           <div class="intro-card"><div class="intro-ico" aria-hidden="true">🔗</div><b>Invite on WhatsApp</b><p>Share one link, no download. No friends online? Play with AI singers.</p></div>
@@ -87,6 +87,7 @@
 
   <!-- HOME: fits one phone screen. One primary (Play now); everything else is small. -->
   <section id="screen-lobby" class="screen" hidden>
+    <h1 class="sr-only">Mehfil home</h1>
     <div class="home">
       <div class="card start">
         <p class="hello" id="hello"></p>
@@ -136,6 +137,7 @@
 
   <!-- TABLE -->
     <section id="screen-table" class="screen" hidden>
+    <h1 class="sr-only">At the table</h1>
     <header class="t-top">
       <button class="ico backbtn" data-act="leave" aria-label="Leave table" title="Leave table"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div class="t-id" data-act="copy" role="button" tabindex="0" title="Copy the table link"><span id="t-type" class="pill"></span><b id="t-code"></b><span class="copyico" aria-hidden="true">⧉</span></div>

@@ -487,9 +487,11 @@ setInterval(() => { if (!S.table && S.named) loadBoard(); }, 60000);
 // One round avatar in a row, like Instagram stories. Tap it to open the profile (Invite is there).
 function storyHtml(p) {
   const name = String(p.name || p.handle || '').split(' ')[0];
-  return `<button class="story" data-act="profile" data-arg="${esc(p.token)}" aria-label="${esc(p.name)}">
-    <span class="ringed ${p.status === 'free' ? '' : 'busy'}">${av(p)}</span>
-    <small>${p.bot ? '<span class="aib">AI</span>' : ''}${esc(name)}</small></button>`;
+  // The button's spoken name is what it shows (screen readers also hear "AI singer" and whether they are free).
+  const where = { free: 'free to sing', playing: 'in a game', jam: 'singing together', room: 'at a table' }[p.status] || '';
+  return `<button class="story" data-act="profile" data-arg="${esc(p.token)}">
+    <span class="ringed ${p.status === 'free' ? '' : 'busy'}" aria-hidden="true">${av(p)}</span>
+    <small>${p.bot ? '<span class="aib" aria-hidden="true">AI</span><span class="sr-only">AI singer </span>' : ''}${esc(name)}${where ? `<span class="sr-only">, ${where}</span>` : ''}</small></button>`;
 }
 // One open table: type, host, seats, language, and Join.
 function tableCard(t) {
@@ -1637,8 +1639,8 @@ function settingsHtml(v) {
 function openSheet(name) {
   S.sheet = name;
   if (name === 'chat') S.unread = 0;
-  $('#sheet-root').innerHTML = `<div class="sheet-scrim" data-sheet-scrim><div class="sheet-panel" role="dialog" aria-modal="true">
-    <div class="sheet-head"><b id="sheet-title"></b><button class="sheet-x" data-act="sheet-close" aria-label="Close">✕</button></div>
+  $('#sheet-root').innerHTML = `<div class="sheet-scrim" data-sheet-scrim><div class="sheet-panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet-head"><b id="sheet-title" role="heading" aria-level="2"></b><button class="sheet-x" data-act="sheet-close" aria-label="Close">✕</button></div>
     <div id="sheet-body"></div></div></div>`;
   renderSheet();
   renderDock();
@@ -1674,16 +1676,16 @@ function renderSheet() {
   }
   // Settings: Invite · You · Table and game; the rarely used ones fold under "More settings".
   title.textContent = 'Settings';
-  body.innerHTML = `<h4 class="sec">Invite</h4><div class="set-share">
+  body.innerHTML = `<h4 class="sec" aria-level="3">Invite</h4><div class="set-share">
       <button class="btn btn-line btn-sm" data-act="share-wa">${navigator.share ? 'Share link' : 'Share on WhatsApp'}</button>
       <button class="btn btn-line btn-sm" data-act="copy">Copy link</button>
       <button class="btn btn-line btn-sm" data-act="qr">QR code</button>
     </div>
-    <h4 class="sec">You</h4>
+    <h4 class="sec" aria-level="3">You</h4>
     <label class="switch">Sounds and vibration <input type="checkbox" ${S.sfx ? 'checked' : ''} data-act="sfx" aria-label="Sounds and vibration"></label>
     <label class="switch">Bigger text <input type="checkbox" ${S.big ? 'checked' : ''} data-act="big-text" aria-label="Bigger text"></label>
     <label class="switch">TV mode (a big stage for a TV or laptop) <input type="checkbox" data-act="tv" aria-label="TV mode"></label>
-    <h4 class="sec">Table and game</h4>
+    <h4 class="sec" aria-level="3">Table and game</h4>
     ${settingsHtml(v)}
     <details class="more-set" ${S.moreSet ? 'open' : ''}><summary>More settings</summary>
       <div class="set-share">

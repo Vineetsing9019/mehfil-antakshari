@@ -681,3 +681,10 @@ html:not(.tv) .tvbar { display: none; }
 /* The logo is a 3 KB WebP (a PNG for old phones); the <picture> wrapper must not change the layout (5 Dec). */
 .brand picture, .agebox picture { display: contents; }
 .brand picture > source, .agebox picture > source { display: none; }
+
+/* Accessibility (axe scan, 5 Dec): text only screen readers hear; readable small text in dark mode */
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.btn-xl small { opacity: 1; }
+.story small .aib { font-size: 9px; }
+@media (prefers-color-scheme: dark) { .aib { color: #0f1220 !important; } }
+.intro-track:focus-visible { outline: 3px solid rgba(60, 79, 214, .45); outline-offset: 2px; border-radius: 18px; }
