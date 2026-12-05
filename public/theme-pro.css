@@ -638,3 +638,9 @@ body.myturn .sur canvas { height: 32px; }
 .cd321 .cdbox b:empty { display: none; }
 .cd321 .opener { margin: 0; max-width: 340px; padding: 12px 18px; border-radius: 16px; background: rgba(17, 20, 30, .8); color: #fff; font-size: 16px; line-height: 1.55; text-align: center; font-style: italic; text-wrap: balance; animation: cdfade .4s ease-out; }
 @keyframes cdfade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Dedicate a song (5 Dec) */
+.dedic { color: var(--accent); font-weight: 600; }
+.verify .dedic { margin: 2px 0 0; font-size: var(--fs-s); }
+.menu-item .av { width: 36px; height: 36px; flex: none; }
+.menu-item .tick { margin-left: auto; font-style: normal; font-weight: 700; color: var(--accent); }

@@ -761,7 +761,7 @@ function renderTable() {
   st.textContent = v.state === 'over' ? 'Play again' : 'Start game';
   // A new turn of mine starts with empty boxes (nothing left over from an earlier turn).
   if (v.type === 'game' && v.state === 'playing' && v.turn === S.token && v.turn + ':' + v.trail.length !== S.lastTurnKey) {
-    S.draft = {}; S.pickedLetter = null; S.showWords = false;
+    S.draft = {}; S.pickedLetter = null; S.showWords = false; S.dedic = null;
   }
   // Your turn: a smaller stage, so the letter, time, song box and Done fit one phone screen.
   document.body.classList.toggle('myturn', v.type === 'game' && v.state === 'playing' && v.turn === S.token && !v.verifying);
@@ -827,6 +827,7 @@ function renderStage() {
   }).join('');
   const verify = v.verifying ? `<div class="verify">
       <p>${voteQuestion(v)} Next letter: <b>${esc(v.verifying.next)}</b></p>
+      ${v.verifying.dedic ? `<p class="dedic">💐 for ${v.verifying.dedic === S.token ? 'you' : esc(v.members.find(m => m.token === v.verifying.dedic)?.name.split(' ')[0] || '')}</p>` : ''}
       ${v.verifying.canVote && !v.verifying.myVote ? `<div class="row"><button class="btn btn-line btn-sm" data-act="vote" data-arg="up">👍 Yes</button><button class="btn btn-line btn-sm" data-act="vote" data-arg="down">👎 No</button></div>` : `<p class="muted">${v.verifying.canVote ? 'Thanks, your vote is in' : 'Waiting for the table to vote…'}</p>`}
       ${v.verifying.canVote && !v.verifying.myVote ? '<p class="muted swipehint">or swipe → 👍 · ← 👎</p>' : ''}
       ${replayBtn(v)}
@@ -919,7 +920,8 @@ function lastSongLine(v) {
   const last = [...v.trail].reverse().find(x => x.song);
   if (!last) return '';
   const who = v.members.find(m => m.token === last.by)?.name.split(' ')[0] || 'Someone';
-  return `<div class="lastsong">Last: “${esc(last.song)}” · ${esc(who)}</div>`;
+  const to = last.dedic && (last.dedic === S.token ? 'you' : v.members.find(m => m.token === last.dedic)?.name.split(' ')[0]);
+  return `<div class="lastsong">Last: “${esc(last.song)}” · ${esc(who)}${to ? ` <span class="dedic">💐 for ${esc(to)}</span>` : ''}</div>`;
 }
 
 function tickOnce() {
@@ -1953,6 +1955,20 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  // Dedicate your song to someone at the table: they get a 💐 when the table accepts it.
+  dedicate: () => {
+    const v = S.table; if (!v) return;
+    const others = v.members.filter(m => m.token !== S.token);
+    modal(`<h3>Dedicate your song</h3><p class="muted">They get a 💐 when the table accepts it.</p><div class="menu">
+      ${others.map(m => `<button class="menu-item" data-act="dedic-to" data-arg="${esc(m.token)}">${av(m)}<span><b>${esc(m.name)}</b><small>${m.bot ? 'AI singer' : '@' + esc(m.handle)}</small></span>${S.dedic === m.token ? '<em class="tick" aria-label="Chosen">✓</em>' : ''}</button>`).join('')}
+      ${S.dedic ? '<button class="menu-item" data-act="dedic-to" data-arg=""><i aria-hidden="true">✕</i><span><b>No dedication</b></span></button>' : ''}
+    </div><div class="row"><button class="btn btn-text btn-sm" data-act="close">Close</button></div>`);
+  },
+  'dedic-to': arg => {
+    S.dedic = arg || null;
+    closeModal();
+    if (arg) toast(`💐 Your song is for ${S.table?.members.find(m => m.token === arg)?.name.split(' ')[0] || 'them'}`);
+  },
   replay: () => {
     const r = S.rec; if (!r?.url) return;
     if (r.audio && !r.audio.paused) { r.audio.pause(); renderStage(); return; }
@@ -1999,6 +2015,7 @@ const ACT = {
       ${item('pick-letter', '🔤', 'Choose the next letter', S.pickedLetter ? 'Now: ' + esc(S.pickedLetter) : 'Instead of the song’s last letter')}
       ${item('hint', '💡', 'Hint', 'Three song names · costs 5 points')}
       ${v.extraLeft ? item('extra', '⏱', '10 more seconds', 'Once per game') : ''}
+      ${v.members.some(m => m.token !== S.token) ? item('dedicate', '💐', S.dedic ? 'For ' + esc(v.members.find(m => m.token === S.dedic)?.name.split(' ')[0] || '') : 'Dedicate this song', S.dedic ? 'Tap to change' : 'To someone at the table') : ''}
       ${item('pass', '⏭', 'Pass', 'Skip this turn · lose 1 ❤')}
     </div><div class="row"><button class="btn btn-text btn-sm" data-act="close">Close</button></div>`);
   },
@@ -2188,8 +2205,8 @@ const ACT = {
   kick: arg => { if (confirm('Remove this singer from the table?')) send('table:kick', { token: arg }); },
   'song-done': () => {
     const song = $('#in-song')?.value || '';
-    const payload = { song, lastWord: S.pickedLetter || song.trim().split(/\s+/).pop() || '' };
-    const go = () => { clearUndo(); send('turn:done', payload); S.draft = {}; S.pickedLetter = null; store.set('ak-tut', 'seen'); };
+    const payload = { song, lastWord: S.pickedLetter || song.trim().split(/\s+/).pop() || '', dedic: S.dedic || '' };
+    const go = () => { clearUndo(); send('turn:done', payload); S.draft = {}; S.pickedLetter = null; S.dedic = null; store.set('ak-tut', 'seen'); };
     // 7. A name close to a known song (a typo or two) asks "Did you mean …?" first.
     const near = !S.skipFix && closeTitle(song, S.table?.titles || []);
     S.skipFix = false;

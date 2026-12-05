@@ -76,6 +76,25 @@ const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'}  $
     await listener.$eval('[data-act=vote][data-arg=up]', e => e.click()).catch(() => {});
     await wait(800);
     check('after the vote the replay is gone', !(await listener.$('[data-act=replay]')));
+
+    // Dedicate a song: the next singer sings for the first one
+    const s2 = listener, l2 = singer;
+    await s2.waitForFunction(() => document.body.classList.contains('myturn'), { timeout: 8000 });
+    await s2.$eval('[data-act=turn-more]', e => e.click());
+    await wait(200);
+    await s2.$eval('#modal-root [data-act=dedicate]', e => e.click());
+    await wait(200);
+    await s2.$eval('#modal-root [data-act=dedic-to]', e => e.click());
+    await wait(200);
+    check('the singer is told who the song is for', (await s2.$eval('#toasts', e => e.innerText)).includes('💐 Your song is for'));
+    await sing(s2, 'mera dil');
+    const card = await l2.waitForSelector('.verify .dedic', { timeout: 6000 }).then(e => e.evaluate(x => x.textContent)).catch(() => '');
+    check('the vote card says the song is for them', card.includes('💐 for you'), card);
+    await l2.screenshot({ path: OUT + '42-dedicated.png' });
+    await l2.$eval('[data-act=vote][data-arg=up]', e => e.click()).catch(() => {});
+    await wait(900);
+    check('they get a 💐 when it is accepted', (await l2.$eval('#toasts', e => e.innerText)).includes('for you'));
+    check('the "Last:" line keeps the dedication', (await l2.$eval('.lastsong', e => e.textContent).catch(() => '')).includes('💐 for you'));
   } catch (e) {
     console.log('FAIL  walk: ' + (e && e.message));
   }

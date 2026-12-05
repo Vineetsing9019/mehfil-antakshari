@@ -484,7 +484,7 @@ function viewFor(t, token) {
     botSong: t.botSong, botSing: t.botSing, members, trail: t.trail.slice(-40),
     chat: t.chat.filter(msg => !(msg.from && blockedEither(token, msg.from))).slice(-80),
     claps: t.claps, teamTotals,
-    verifying: v ? { singer: v.token, song: v.song, lastWord: v.lastWord, next: v.next, ends: v.ends,
+    verifying: v ? { singer: v.token, song: v.song, lastWord: v.lastWord, next: v.next, ends: v.ends, dedic: v.dedic || null,
       up: [...v.votes.values()].filter(x => x === 'up').length, down: [...v.votes.values()].filter(x => x === 'down').length,
       myVote: v.votes.get(token) || null, canVote: v.eligible.has(token) } : null,
     queue: t.queue, nowPlaying: t.nowPlaying, stage: t.stage,
@@ -579,7 +579,7 @@ function botFinish(t, id) {
 }
 
 // A singer submits a song. Other people vote before it counts (or bots only: it counts at once).
-function submitAttempt(t, token, song, lastWord) {
+function submitAttempt(t, token, song, lastWord, dedic) {
   if (t.state !== 'playing' || t.verifying || currentToken(t) !== token) return 'Wait for your turn';
   song = clean(song, 80);
   lastWord = clean(lastWord, 30);
@@ -591,7 +591,9 @@ function submitAttempt(t, token, song, lastWord) {
   const fast = t.turnEndsAt - Date.now() > turnMs(t) * 2 / 3;
   const eligible = new Set([...t.members.keys()].filter(m => m !== token && (bots.has(m) || live.has(m))));
   const secs = Math.max(1, Math.round((Date.now() - (t.turnStartedAt || Date.now())) / 1000));
-  t.verifying = { token, song, lastWord, next, fast, secs, votes: new Map(), eligible, ends: Date.now() + VOTE_MS };
+  // A song can be dedicated to someone else at the table.
+  dedic = typeof dedic === 'string' && dedic !== token && t.members.has(dedic) ? dedic : null;
+  t.verifying = { token, song, lastWord, next, fast, secs, dedic, votes: new Map(), eligible, ends: Date.now() + VOTE_MS };
   clearTimeout(t.timer); clearTimeout(t.botTimer);
   eligible.forEach(m => { if (bots.has(m)) t.verifying.votes.set(m, 'up'); });
   if (t.verifying.votes.size === eligible.size) resolveVerify(t);
@@ -640,7 +642,8 @@ function resolveVerify(t) {
     noteBadges(v.token, before);
     botCheer(t, v.token);
   }
-  t.trail.push({ by: v.token, song: v.song, lastWord: v.lastWord, from: t.letter, next: v.next, points, deva: DEVA[v.next], secs: v.secs });
+  t.trail.push({ by: v.token, song: v.song, lastWord: v.lastWord, from: t.letter, next: v.next, points, deva: DEVA[v.next], secs: v.secs, dedic: v.dedic || undefined });
+  if (v.dedic && isHuman(v.dedic)) emitTo(v.dedic, 'toast', `💐 ${personOf(v.token)?.name || 'Someone'} sang “${v.song}” for you`);
   t.letter = v.next;
   nextTurn(t);
 }
@@ -962,7 +965,7 @@ io.on('connection', socket => {
   socket.on('turn:done', (p = {}) => {
     const t = myTable();
     if (!t) return;
-    const err = submitAttempt(t, token, p.song, p.lastWord);
+    const err = submitAttempt(t, token, p.song, p.lastWord, p.dedic);
     if (err) toast(err);
   });
 
