@@ -610,7 +610,6 @@ function renderProfileForm(sel, opts) {
     // First visit: only a name. Photo, username, city and bio can be added later in Edit profile.
     box.innerHTML = `
       <div class="join-form">
-        <span class="ringed"><span class="av av-lg"><img data-preview src="${esc(preview)}" alt=""></span></span>
         <label class="field"><span>What should we call you?</span>
           <input data-f="name" maxlength="20" placeholder="Your name" autocomplete="given-name" enterkeyhint="go" value="${esc(draft.name)}"></label>
         <button class="btn btn-primary btn-block btn-lg" data-act="save-profile">Let's sing →</button>
