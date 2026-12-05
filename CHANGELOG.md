@@ -2,6 +2,47 @@
 
 Newest first. Every change is also in the [commit history](https://github.com/Vineetsing9019/mehfil-antakshari/commits/main).
 
+## 5 December 2026
+
+Things no other singing app does:
+
+- **Party mode**: one phone passed around, no internet needed. Type the singers' names, pick 30, 60 or 90 seconds a turn, and everyone gets 3 ❤. The next letter comes from the song name, or you tap the letter the song ended on. It opens from Home, from the first screen, or when Mehfil can't connect.
+- **Sur meter**: the note being sung shows live as Sa Re Ga under the stage, with a pitch line and how much of it was in tune. Sa is the singer's first steady note, so it fits any voice. It runs on your phone; nothing is sent.
+- **Instant replay**: hear the singer's turn again on the vote card before you vote. The sound stays on your phone only until the vote ends.
+- **Dedicate a song** to someone at the table. The vote card says who it is for, and they get a 💐 when the table accepts it.
+- **Tough letters** (F, I, Q, U, V, X) are worth 5 more points. The next-letter picker marks them, so giving one to the next singer is a real choice.
+- **Song chain** on the results: every letter, and the song that carried it to the next one. The share picture shows the letter chain too.
+- **TV mode**: a big stage for a TV or laptop, with the QR code and table code in the corner, so everyone joins and sings from their own phone.
+- **The traditional opener**, "Baithe baithe kya karein… leke prabhu ka naam!", over the 3-2-1 at the start of every game.
+
+Simpler, like the apps you already use:
+
+- A tab bar at the bottom: Home, Leaderboard, Practice, Party and Profile (with your photo).
+- Profiles like Instagram: photo, songs, wins and followers in a row, then Photos · Songs · Badges tabs.
+- Your turn is just the song box, Done and ⋯ More (word ideas, next letter, hint, 10 more seconds, dedicate, pass).
+- Settings in three short sections; the rarely used ones fold under More settings.
+- Swipe a sheet down to close it, chat in bubbles, double-tap the stage to clap, long-press a seat to see the singer, and a bell for invites you missed.
+- Phone system fonts (faster to load), softer avatar colours, and titles without emoji.
+
+Fixes:
+
+- The 3-2-1 at the start of a game never showed (a new game's trail already held its "Game on!" line).
+- Screens now change at once when Mehfil is in a background tab.
+- Party mode results show on the pass screen instead of pop-ups over the next name.
+
+## 3 December 2026
+
+20 changes to make Mehfil easier:
+
+- **Practice round** with one easy AI singer, 90 seconds a turn and tips on screen.
+- **Back to table**: closed the app by mistake? Home offers to take you back for 10 minutes.
+- Say the table code out loud; **Word ideas** when you are stuck; **Undo** for 2.5 seconds after Done; **10 more seconds** once per game.
+- **"Did you mean …?"** for a song name with a typo, and **swipe to vote** (right 👍, left 👎).
+- The screen stays on during a game, and **Bigger text** makes the whole app 15% larger.
+- **Songs I sang** on your profile, **Sing again** with the same friends, and **best moments** on the results.
+- **Plan a mehfil for later** with a calendar reminder, **friend codes** (MEH-…), and "Tell me when online".
+- **Help on every screen**, the app in **हिन्दी and मराठी**, and **Low-data mode** for slow connections.
+
 ## 29 November 2026
 
 - **AI singers no longer sing out loud**: their song shows on screen instead.
