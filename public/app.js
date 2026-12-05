@@ -9,7 +9,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const DEFAULT_SEEDS = ['Mehfil', 'Sargam', 'Taal', 'Raag', 'Dhun', 'Geet', 'Sur', 'Lehar', 'Jhankaar', 'Tarana', 'Ghazal', 'Qawwali'];
 // Classic default avatar: the person's initials on a rich colour, drawn here in the browser.
 // Nothing is loaded from another site, so names are never sent anywhere.
-const AV_COLORS = ['#7c3aed', '#db2777', '#ea580c', '#0d9488', '#2563eb', '#c026d3', '#b45309', '#4f46e5'];
+const AV_COLORS = ['#5b6ee1', '#c2557a', '#d9822b', '#2f9e8f', '#4a7fd4', '#9c5bc9', '#b07d3a', '#6366d1'];
 const dice = seed => {
   const s = String(seed || 'Mehfil');
   const words = s.trim().split(/\s+/).filter(Boolean);
@@ -1165,7 +1165,7 @@ function renderSheet() {
   if (!S.sheet || !v || !body) return;
   const title = $('#sheet-title');
   if (S.sheet === 'chat') {
-    title.textContent = '💬 Table chat';
+    title.textContent = 'Chat';
     const typed = $('#chat-in')?.value ?? '';
     body.innerHTML = `<div class="chatlog" id="t-chatlog"></div>
       <div class="quick">${v.quickChat.map(q => `<button data-act="quick" data-arg="${esc(q)}">${esc(q)}</button>`).join('')}</div>
@@ -1174,7 +1174,7 @@ function renderSheet() {
     return;
   }
   if (S.sheet === 'singers') {
-    title.textContent = `👥 Singers ${v.members.length}/${v.type === 'jam' ? 8 : 6}`;
+    title.textContent = `Singers · ${v.members.length}/${v.type === 'jam' ? 8 : 6}`;
     const q = $('#inv-q')?.value ?? '', typing = document.activeElement?.id === 'inv-q';
     body.innerHTML = `<div class="invite-name"><input id="inv-q" placeholder="Invite by name" autocomplete="off" aria-label="Invite by name" value="${esc(q)}"><div id="inv-list"></div></div>
       <div class="sechead"><span class="muted" id="voice-status"></span></div><div class="members">${membersHtml(v)}</div>`;
@@ -1479,7 +1479,7 @@ const ACT = {
   'toggle-private': () => send('table:settings', { settings: { private: !S.table.settings.private } }),
   'chat-profile': arg => { closeSheet(); openProfile(arg); },
   // 19. Leaderboard with two tabs: this week (resets every Monday) and all time.
-  board: () => { S.boardTab = 'week'; modal('<h3>🏆 Leaderboard</h3><div class="tabs" role="tablist"><button class="chip on" role="tab" data-act="board-tab" data-arg="week">This week</button><button class="chip" role="tab" data-act="board-tab" data-arg="all">All time</button></div><ol class="board-list">' + boardHtml() + '</ol><p class="muted">The weekly board starts again every Monday.</p><div class="row"><button class="btn btn-primary" data-act="close">OK</button></div>'); },
+  board: () => { S.boardTab = 'week'; modal('<h3>Leaderboard</h3><div class="tabs" role="tablist"><button class="chip on" role="tab" data-act="board-tab" data-arg="week">This week</button><button class="chip" role="tab" data-act="board-tab" data-arg="all">All time</button></div><ol class="board-list">' + boardHtml() + '</ol><p class="muted">The weekly board starts again every Monday.</p><div class="row"><button class="btn btn-primary" data-act="close">OK</button></div>'); },
   'board-tab': arg => { S.boardTab = arg; $$('#modal-root .tabs .chip').forEach(b => b.classList.toggle('on', b.dataset.arg === arg)); renderBoard(); },
   howto: () => modal('<h3>How to play</h3><ol class="howto"><li>Sing a song that starts with the big letter.</li><li>Type its name. Its last letter goes to the next singer.</li><li>Everyone votes. Last singer standing wins.</li></ol><div class="row"><button class="btn btn-primary" data-act="close">Got it</button></div>'),
   'show-code': () => { $('#code-form').hidden = false; $('#show-code').hidden = true; $('#say-code').hidden = !SpeechRec; $('#code-in').focus(); },
@@ -1550,7 +1550,7 @@ const ACT = {
     else if (v.state === 'playing') { t = 'Someone is singing'; b = `Listen and cheer with React. Your turn comes in order${me?.role === 'listener' ? ' next round' : ''}; the Next up row shows who is coming.`; }
     else if (v.state === 'over') { t = 'Game over'; b = 'See the podium and best moments. Share the picture, or press Play again (the host) or Ask for a rematch.'; }
     else { t = 'Waiting room'; b = v.isHost ? 'Invite friends with the link, or add an AI singer. With 2 or more, press Start game at the top.' : 'The host starts the game when everyone is in. Say hello in Chat meanwhile.'; }
-    modal(`<h3>❓ ${t}</h3><p>${b}</p><div class="chips langpick">${[['en', 'English'], ['hi', 'हिन्दी'], ['mr', 'मराठी']].map(([k, l]) => `<button class="chip ${S.uiLang === k ? 'on' : ''}" data-act="set-ui" data-arg="${k}">${l}</button>`).join('')}</div><div class="row"><button class="btn btn-primary" data-act="close">Got it</button><button class="btn btn-text btn-sm" data-act="howto">How to play</button></div>`);
+    modal(`<h3>${t}</h3><p>${b}</p><div class="chips langpick">${[['en', 'English'], ['hi', 'हिन्दी'], ['mr', 'मराठी']].map(([k, l]) => `<button class="chip ${S.uiLang === k ? 'on' : ''}" data-act="set-ui" data-arg="${k}">${l}</button>`).join('')}</div><div class="row"><button class="btn btn-primary" data-act="close">Got it</button><button class="btn btn-text btn-sm" data-act="howto">How to play</button></div>`);
   },
   ping: arg => {
     const w = watching(), on = !w.includes(arg);

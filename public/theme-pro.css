@@ -444,3 +444,6 @@ html.big .wrap, html.big .top, html.big .dock, html.big .sheet, html.big .sheet-
 .menu-item b { font-size: var(--fs-m); font-weight: 600; }
 .menu-item small { color: var(--muted); font-size: var(--fs-s); }
 .hints.words { flex-direction: row !important; flex-wrap: wrap; }
+
+/* Vote card: white with a hairline, like every other card (it was dark purple). */
+.verify { background: var(--panel) !important; border: 1px solid var(--line) !important; box-shadow: 0 10px 30px rgba(16, 24, 40, .16) !important; color: var(--text); }
