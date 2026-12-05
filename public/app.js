@@ -878,7 +878,8 @@ function turnLead(v) {
   const chip = `<span class="chipletter">${esc(dv ? v.deva : v.letter)}</span> ${esc(dv ? '(type ' + v.letter + ')' : v.deva || '')}`;
   const rule = v.settings.theme !== 'classic' ? ` ${esc(v.themeRule || '')}` : '';
   if (store.get('ak-tut') && !v.practice) return `Sing a song starting with ${chip}.${rule}`;
-  return `First time? Sing out loud any song starting with ${chip}, then type its name and press Done. Its last word sets the next letter.${rule}`;
+  if (v.practice) return `Sing out loud any song starting with ${chip}, then type its name and press Done. Its last word sets the next letter.${rule}`;
+  return `Sing a song that starts with ${chip}, then type its name.${rule}`;
 }
 // "Last: song by name" under the letter, so the next singer has context.
 function lastSongLine(v) {
