@@ -703,3 +703,14 @@ body.myturn .center .lrow .eq i { width: 3px; }
 body.myturn #t-stage .stage { margin-top: 26px; }
 body.myturn .center .letterlabel, body.myturn .center .who { display: none; }
 html.tv .center .deva { font-size: 4vh; }
+
+/* iPhone Safari: vh counts the address bar as hidden, so a tall sheet anchored at the bottom could start above the
+   visible screen and hide its top (Edit profile's Cancel · Save). dvh is the height you can actually see; browsers
+   without dvh keep the vh rules above, and where nothing moves (desktop, Android Chrome) dvh is the same as vh. (5 Dec) */
+.sheet { max-height: 92dvh; }
+.sheet-panel { max-height: 84dvh; }
+@media (max-width: 640px) {
+  .sheet { max-height: 92dvh; }
+  .sheet.full { min-height: 88dvh; max-height: 96dvh; }
+}
+@media (min-width: 641px) { .sheet.full { max-height: 92dvh; } }
