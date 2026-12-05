@@ -706,28 +706,35 @@ function openProfile(token) {
       <div class="row">${!busy && !S.sent.has(token) && !S.table ? `<button class="btn btn-primary" data-act="req" data-arg="${esc(token)}">Sing with ${first}</button>` : ''}
         <button class="btn btn-text" data-act="close">Close</button></div>`);
   }
-  // 18. A cover colour band behind the photo, a stats grid and badges as tiles.
-  const hue = [...String(p.handle || p.name || 'M')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 360;
+  // Instagram-style profile: photo on the left, numbers on the right, name and bio under, then tabs.
   const rate = p.sung ? Math.round(100 * (p.wins || 0) / Math.max(1, p.sung)) : 0;
-  modal(`<div class="pcover" style="--h:${hue}"></div><div class="av pav"><img src="${esc(p.photo || dice(p.defaultSeed || 'Mehfil'))}" alt="" style="width:100%;height:100%;object-fit:cover"></div>
-    <h3>${esc(p.name)}${p.verified ? '<span class="tick">✓</span>' : ''}</h3>
-    <p class="muted">@${esc(p.handle)}${p.city ? ' · 📍 ' + esc(p.city) : ''}</p>
+  const tab = S.ptab || 'photos';
+  const photos = p.posts?.length ? `<div class="pgrid">${p.posts.map(u => `<div class="tile"><img src="${esc(u)}" alt="Photo" data-act="lightbox" data-arg="${esc(u)}"></div>`).join('')}</div>`
+    : `<p class="muted pempty">${isMe ? 'Add photos so friends can see you' : 'No photos yet'}</p>`;
+  const songs = p.recent?.length ? `<ol class="recent">${p.recent.map(r => `<li><span>${esc(r.s)}</span><small>${new Date(r.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</small></li>`).join('')}</ol>`
+    : '<p class="muted pempty">No songs yet</p>';
+  const badges = p.badges?.length ? `<div class="badges bgrid">${p.badges.map(bd => { const m = /^(.*?)\s*(\S+)$/u.exec(bd) || [bd, bd, '🏅']; return `<span><i>${esc(m[2])}</i>${esc(m[1])}</span>`; }).join('')}</div>`
+    : '<p class="muted pempty">No badges yet. Sing your first song!</p>';
+  modal(`<div class="ig">
+    <div class="ig-head"><div class="av pav"><img src="${esc(p.photo || dice(p.defaultSeed || 'Mehfil'))}" alt="" style="width:100%;height:100%;object-fit:cover"></div>
+      <div class="ig-stats"><div><b>${p.sung ?? 0}</b><span>songs</span></div><div><b>${p.wins ?? 0}</b><span>wins</span></div><div><b>${p.followers ?? 0}</b><span>followers</span></div></div></div>
+    <h3 class="ig-name">${esc(p.name)}${p.verified ? '<span class="tick">✓</span>' : ''}</h3>
+    <div class="ig-sub">@${esc(p.handle)}${p.city ? ' · ' + esc(p.city) : ''}${p.sung ? ` · ${rate}% wins` : ''}${p.streak >= 2 ? ` · 🔥 ${p.streak} days` : ''}</div>
+    ${p.bio ? `<p class="ig-bio">${esc(p.bio)}</p>` : ''}
     ${isMe && p.friendCode ? `<p class="fcode">Friend code <b>${esc(p.friendCode)}</b> <button class="btn btn-text btn-sm" data-act="copy-code" data-arg="${esc(p.friendCode)}">Copy</button></p>` : ''}
-    ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}
-    <div class="pstats"><div><b>${p.sung ?? 0}</b><span>songs</span></div><div><b>${p.wins ?? 0}</b><span>wins</span></div><div><b>${p.sung ? rate + '%' : '–'}</b><span>win rate</span></div><div><b>${p.followers ?? 0}</b><span>followers</span></div>${p.streak >= 2 ? `<div><b>🔥 ${p.streak}</b><span>day streak</span></div>` : ''}</div>
-    ${p.badges?.length ? `<div class="badges bgrid">${p.badges.map(b => { const m = /^(.*?)\s*(\S+)$/u.exec(b) || [b, b, '🏅']; return `<span><i>${esc(m[2])}</i>${esc(m[1])}</span>`; }).join('')}</div>` : ''}
-    ${p.recent?.length ? `<details class="recent"><summary>🎵 ${isMe ? 'Songs I sang' : 'Recent songs'} (${p.recent.length})</summary><ol>${p.recent.map(r => `<li><span>${esc(r.s)}</span><small>${new Date(r.at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</small></li>`).join('')}</ol></details>` : ''}
-    ${p.posts?.length ? `<div class="pgrid">${p.posts.map(u => `<div class="tile"><img src="${esc(u)}" alt="Photo" data-act="lightbox" data-arg="${esc(u)}"></div>`).join('')}</div>` : `<p class="muted">${isMe ? 'Add photos so friends can see you 📸' : 'No photos yet'}</p>`}
-    <div class="row">
-      ${isMe ? `<button class="btn btn-primary" data-act="edit-profile">Edit profile</button><button class="btn btn-line" data-act="copy-profile">Copy my link</button>`
+    <div class="row ig-btns">
+      ${isMe ? `<button class="btn btn-primary" data-act="edit-profile">Edit profile</button><button class="btn btn-line" data-act="copy-profile">Share profile</button>`
         : `${!busy && !S.sent.has(token) && !S.table ? `<button class="btn btn-primary" data-act="req" data-arg="${esc(token)}">Invite to sing</button>` : ''}
            <button class="btn btn-line" data-act="follow" data-arg="${esc(token)}">${followed ? 'Following ✓' : 'Follow'}</button>`}
-      ${isMe ? '' : `<button class="btn btn-text btn-sm" data-act="ping" data-arg="${esc(token)}">${watching().includes(token) ? '🔕 Stop online alerts' : '🔔 Tell me when online'}</button>`}
     </div>
-    <div class="row" style="margin-top:10px">
+    <div class="ptabs" role="tablist">${[['photos', 'Photos'], ['songs', 'Songs'], ['badges', 'Badges']].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-act="ptab" data-arg="${k}|${esc(token)}">${l}</button>`).join('')}</div>
+    <div class="ptab-body">${tab === 'songs' ? songs : tab === 'badges' ? badges : photos}</div>
+    <div class="row ig-foot">
       <button class="btn btn-text btn-sm" data-act="close">Close</button>
-      ${isMe ? `<button class="btn btn-text btn-sm" data-act="big-text">Aa ${S.big ? 'Normal text' : 'Bigger text'}</button><button class="btn btn-text btn-sm" data-act="ui-lang">🌐 ${{ en: 'English', hi: 'हिन्दी', mr: 'मराठी' }[S.uiLang]}</button>` : `<button class="btn btn-text btn-sm" data-act="block" data-arg="${esc(token)}">Block</button><button class="btn btn-text btn-sm" data-act="report" data-arg="${esc(token)}">Report</button>`}
-    </div>`);
+      ${isMe ? `<button class="btn btn-text btn-sm" data-act="big-text">Aa ${S.big ? 'Normal text' : 'Bigger text'}</button><button class="btn btn-text btn-sm" data-act="ui-lang">🌐 ${{ en: 'English', hi: 'हिन्दी', mr: 'मराठी' }[S.uiLang]}</button>`
+        : `<button class="btn btn-text btn-sm" data-act="ping" data-arg="${esc(token)}">${watching().includes(token) ? '🔕 Stop online alerts' : '🔔 Tell me when online'}</button><button class="btn btn-text btn-sm" data-act="block" data-arg="${esc(token)}">Block</button><button class="btn btn-text btn-sm" data-act="report" data-arg="${esc(token)}">Report</button>`}
+    </div></div>`);
+  countUp();
 }
 
 /* ---------- table ---------- */
@@ -1147,6 +1154,16 @@ document.addEventListener('dblclick', e => {
   document.addEventListener('pointercancel', stop);
   document.addEventListener('pointermove', e => { if (timer && Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) > 8) stop(); });
 })();
+// Numbers on a profile count up from 0 (a small premium touch); skipped with reduced motion.
+function countUp() {
+  if (S.noCount || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  $$('#modal-root .ig-stats b').forEach(el => {
+    const to = Number(el.textContent); if (!(to > 0)) return;
+    const t0 = performance.now();
+    const step = t => { const k = Math.min(1, (t - t0) / 600); el.textContent = String(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); };
+    el.textContent = '0'; requestAnimationFrame(step);
+  });
+}
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');
@@ -1732,8 +1749,9 @@ const ACT = {
     const winner = v.winnerToken === S.token ? 'I won' : `${v.members.find(m => m.token === v.winnerToken)?.name || 'Someone'} won`;
     shareResult(v, `${winner} a round of Antakshari on Mehfil! 🎤 ${v.trail.filter(t => t.song).length} songs sung. Play with me:`, `${location.origin}/?t=${v.code}`);
   },
-  profile: arg => openProfile(arg),
-  'profile-me': () => openProfile(S.token),
+  profile: arg => { S.ptab = 'photos'; openProfile(arg); },
+  ptab: arg => { const [k, tok] = arg.split('|'); S.ptab = k; S.noCount = true; openProfile(tok); S.noCount = false; },
+  'profile-me': () => { S.ptab = 'photos'; openProfile(S.token); },
   'edit-profile': () => openEditProfile(),
   'copy-profile': () => copy(`${location.origin}/?u=${S.me.handle}`, 'Profile link copied'),
   'save-profile': () => saveProfile(),
