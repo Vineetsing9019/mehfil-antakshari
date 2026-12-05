@@ -261,6 +261,8 @@ if (!navigator.onLine || typeof io !== 'function') {
   $('#netbar').hidden = false;
 }
 if (typeof io !== 'function') window.addEventListener('online', () => location.reload());
+// Still loading after a few seconds (or no internet at all): offer Party mode, which needs nothing from the server.
+setTimeout(() => { if (!$('#screen-boot').hidden) $('#boot-party').hidden = false; }, navigator.onLine && typeof io === 'function' ? 4000 : 0);
 // Actions wait here until the server has answered "hello" (it needs to know who is asking first).
 S.ready = false; S.outbox = [];
 function send(...args) {
@@ -1200,6 +1202,150 @@ function renderBell() {
   const n = (S.missed || []).length;
   b.hidden = !n; $('#bell-n').textContent = n;
 }
+/* ---------- Party mode: one phone, passed around, no internet ---------- */
+// A family evening with no Wi-Fi: names, a turn timer and hearts, all on this phone. Nothing is sent anywhere.
+const P_DEVA = { A: 'अ', B: 'ब', C: 'च', D: 'द', E: 'ए', F: 'फ', G: 'ग', H: 'ह', I: 'इ', J: 'ज', K: 'क', L: 'ल', M: 'म', N: 'न', O: 'ओ', P: 'प', Q: 'क', R: 'र', S: 'स', T: 'त', U: 'उ', V: 'व', W: 'व', X: 'क्स', Y: 'य', Z: 'झ' };
+let P = null;
+function openParty() {
+  if (S.sheet) closeSheet();
+  closeModal();
+  let saved = null;
+  try { saved = JSON.parse(store.get('ak-party') || 'null'); } catch { /* nothing saved */ }
+  P = { step: 'setup', names: saved?.names?.length >= 2 ? saved.names.slice(0, 10) : ['', ''], secs: saved?.secs || 60, songs: [] };
+  renderParty();
+}
+function partyStop() { if (P) clearInterval(P.timer); }
+function partyStart(again) {
+  const names = again ? P.players.map(p => p.name) : P.names.map(n => n.trim()).filter(Boolean);
+  if (names.length < 2) { toast('Add at least 2 singers'); return; }
+  if (!again) store.set('ak-party', JSON.stringify({ names, secs: P.secs }));
+  P.players = names.map(name => ({ name, lives: 3, score: 0 }));
+  P.idx = 0; P.songs = []; P.pending = null; P.fix = false;
+  P.letter = 'ABCDEGHJKMNPRST'[Math.floor(Math.random() * 15)];
+  keepAwake(true);
+  P.step = 'pass'; renderParty();
+}
+function partyTurn() {
+  P.step = 'turn'; P.ends = Date.now() + P.secs * 1000; P.tick = null;
+  renderParty();
+  chime([523, 659, 784]);
+  partyStop();
+  P.timer = setInterval(partyTick, 200);
+  partyTick();
+}
+function partyTick() {
+  if (!P || P.step !== 'turn') { partyStop(); return; }
+  const left = Math.max(0, P.ends - Date.now()), sec = Math.ceil(left / 1000);
+  const ring = $('#pring');
+  if (ring) { ring.style.strokeDashoffset = String(100 - 100 * left / (P.secs * 1000)); ring.closest('.pring')?.classList.toggle('low', left < 10000); }
+  const s = $('#psecs'); if (s) s.textContent = sec + 's left';
+  if (sec <= 5 && sec > 0 && sec !== P.tick) { P.tick = sec; tickSound(); }
+  if (!left) partyMiss(true);
+}
+function partySang() {
+  if (!P || P.step !== 'turn') return;
+  const song = ($('#psong')?.value || '').trim().slice(0, 80);
+  P.fast = P.ends - Date.now() > P.secs * 1000 * 2 / 3;
+  if (song && /[a-z]/i.test(song)) {
+    if ((song.match(/[a-z]/i) || [''])[0].toUpperCase() !== P.letter) { toast(`The song has to start with ${P.letter}`); return; }
+    if (P.songs.some(x => x.song.toLowerCase() === song.toLowerCase())) { toast('That song was already sung'); return; }
+    const next = nextLetterClient(song.split(/\s+/).pop());
+    if (next) { partyScore(song, next); return; }
+  }
+  // No name typed (or typed in Hindi): ask which letter the song ended on.
+  partyStop();
+  P.pending = song; P.step = 'pick'; renderParty();
+}
+function partyScore(song, next) {
+  partyStop();
+  const pl = P.players[P.idx], pts = 10 + (P.fast ? 5 : 0);
+  pl.score += pts;
+  P.songs.push({ by: pl.name, song: song || '', from: P.letter, next });
+  P.letter = next; P.pending = null;
+  chime([784, 988, 1175]); confetti(24);
+  toast(`+${pts} for ${pl.name}${P.fast ? ' ⚡' : ''} · next letter ${next}`);
+  partyNext();
+}
+function partyMiss(timeUp) {
+  partyStop();
+  const pl = P.players[P.idx];
+  pl.lives = Math.max(0, pl.lives - 1);
+  navigator.vibrate?.(200);
+  toast(timeUp ? `Time's up! ${pl.name} loses a ❤` : `${pl.name} loses a ❤`);
+  partyNext();
+}
+function partyNext() {
+  if (P.players.filter(p => p.lives > 0).length <= 1) { partyOver(); return; }
+  let i = P.idx;
+  do { i = (i + 1) % P.players.length; } while (P.players[i].lives <= 0);
+  P.idx = i; P.step = 'pass'; renderParty();
+}
+function partyOver() { partyStop(); P.step = 'over'; renderParty(); confetti(); }
+function renderParty() {
+  let el = $('#party');
+  document.body.classList.toggle('partying', !!P);
+  if (!P) { el?.remove(); return; }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'party'; el.className = 'party';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Party mode');
+    document.body.appendChild(el);
+  }
+  const big = l => `<div class="pletter">${esc(l)}<small>${esc(P_DEVA[l] || '')}</small></div>`;
+  const scores = () => `<div class="pscores">${P.players.map((p, i) => `<span class="${p.lives <= 0 ? 'out' : ''}${i === P.idx ? ' now' : ''}">${esc(p.name)} · ${p.score}</span>`).join('')}</div>`;
+  let h;
+  if (P.step === 'setup') {
+    h = `<h2>Party mode</h2>
+      <p class="muted">One phone, passed around. No internet, no sign-up.</p>
+      <p class="plabel">Singers</p>
+      <div class="pnames">${P.names.map((n, i) => `<div class="pname"><input data-pn="${i}" value="${esc(n)}" maxlength="20" placeholder="Singer ${i + 1}" aria-label="Singer ${i + 1}" autocomplete="off" enterkeyhint="next">${P.names.length > 2 ? `<button class="ico" data-act="party-del" data-arg="${i}" aria-label="Remove singer ${i + 1}">✕</button>` : ''}</div>`).join('')}</div>
+      ${P.names.length < 10 ? '<button class="btn btn-text btn-sm padd" data-act="party-add">+ Add a singer</button>' : ''}
+      <p class="plabel">Time for each turn</p>
+      <div class="pseg" role="radiogroup" aria-label="Time for each turn">${[30, 60, 90].map(s => `<button class="chip${P.secs === s ? ' on' : ''}" role="radio" aria-checked="${P.secs === s}" data-act="party-secs" data-arg="${s}">${s} s</button>`).join('')}</div>
+      <p class="muted pnote">Everyone has 3 ❤. No song in time? You lose one. The last singer left wins.</p>
+      <button class="btn btn-primary btn-block btn-lg" data-act="party-go">Start</button>`;
+  } else if (P.step === 'pass') {
+    h = `<div class="pcenter"><p class="plabel">Pass the phone to</p><h2 class="pwho">${esc(P.players[P.idx].name)}</h2>
+      ${big(P.letter)}
+      <p class="muted">Sing a song that starts with ${esc(P.letter)}</p>
+      <button class="btn btn-primary btn-block btn-lg" data-act="party-ready">Start my turn</button>
+      <div class="prow"><button class="btn btn-text btn-sm" data-act="party-fix">Change the letter</button><button class="btn btn-text btn-sm" data-act="party-end">End game</button></div>
+      ${scores()}</div>`;
+  } else if (P.step === 'turn') {
+    const pl = P.players[P.idx];
+    h = `<div class="pcenter"><p class="plabel">${esc(pl.name)} · ${'❤'.repeat(pl.lives)}</p>
+      <div class="pring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="46"/><circle class="prog" id="pring" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg>${big(P.letter)}</div>
+      <p class="psecs" id="psecs"></p>
+      <input id="psong" maxlength="80" placeholder="Song name (optional)" aria-label="Song name (optional)" autocomplete="off" enterkeyhint="done">
+      <button class="btn btn-primary btn-block btn-lg" data-act="party-sang">Sang it ✓</button>
+      <button class="btn btn-line btn-block" data-act="party-miss">Couldn't ✗</button></div>`;
+  } else if (P.step === 'pick') {
+    h = `<div class="pcenter"><h2>${P.fix ? 'Choose the letter' : 'Which letter did the song end on?'}</h2>
+      ${P.fix ? '' : '<p class="muted">Its last sound starts the next song.</p>'}
+      <div class="az">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => `<button class="chip" data-act="party-letter" data-arg="${l}">${l}</button>`).join('')}</div>
+      ${P.fix ? '<button class="btn btn-text btn-sm" data-act="party-back">Back</button>' : ''}</div>`;
+  } else {
+    const ranked = [...P.players].sort((a, b) => (b.lives > 0) - (a.lives > 0) || b.score - a.score);
+    h = `<div class="pcenter"><div class="trophy">🏆</div><h2>${esc(ranked[0].name)} wins!</h2>
+      <p class="muted">${P.songs.length} song${P.songs.length === 1 ? '' : 's'} sung</p>
+      <div class="board">${ranked.map((p, i) => `<div class="${i === 0 ? 'win' : ''}"><span>${i + 1}.</span><span class="n">${esc(p.name)}</span><b>${p.score}</b></div>`).join('')}</div>
+      <button class="btn btn-primary btn-block btn-lg" data-act="party-again">Play again</button>
+      <button class="btn btn-text btn-block" data-act="party-setup">Change singers</button></div>`;
+  }
+  el.innerHTML = `<button class="ico pclose" data-act="party-close" aria-label="Close Party mode">✕</button><div class="pbox">${h}</div>`;
+  el.scrollTop = 0;
+}
+document.addEventListener('input', e => { if (P && e.target.dataset?.pn !== undefined) P.names[Number(e.target.dataset.pn)] = e.target.value; });
+document.addEventListener('keydown', e => {
+  if (!P) return;
+  if (e.key === 'Escape' && !$('#modal-root .sheet')) { ACT['party-close'](); return; }
+  if (e.key === 'Enter' && e.target.id === 'psong') { e.preventDefault(); partySang(); }
+  if (e.key === 'Enter' && e.target.dataset?.pn !== undefined) {
+    e.preventDefault();
+    const next = $(`#party [data-pn="${Number(e.target.dataset.pn) + 1}"]`);
+    if (next) next.focus(); else e.target.blur();
+  }
+});
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');
@@ -1641,6 +1787,25 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  // Party mode: one phone passed around, no internet.
+  'party-close': () => {
+    if (P && ['pass', 'turn', 'pick'].includes(P.step) && P.songs.length && !confirm('End this party game?')) return;
+    partyStop(); P = null; renderParty();
+    if (!S.table) keepAwake(false);
+  },
+  'party-add': () => { if (P.names.length >= 10) return; P.names.push(''); renderParty(); $(`#party [data-pn="${P.names.length - 1}"]`)?.focus(); },
+  'party-del': arg => { P.names.splice(Number(arg), 1); renderParty(); },
+  'party-secs': arg => { P.secs = Number(arg); renderParty(); },
+  'party-go': () => partyStart(false),
+  'party-ready': () => partyTurn(),
+  'party-sang': () => partySang(),
+  'party-miss': () => partyMiss(false),
+  'party-letter': arg => { if (P.fix) { P.fix = false; P.letter = arg; P.step = 'pass'; renderParty(); } else partyScore(P.pending || '', arg); },
+  'party-fix': () => { P.fix = true; P.step = 'pick'; renderParty(); },
+  'party-back': () => { P.fix = false; P.step = 'pass'; renderParty(); },
+  'party-end': () => partyOver(),
+  'party-again': () => partyStart(true),
+  'party-setup': () => { partyStop(); P.step = 'setup'; renderParty(); },
   inbox: () => {
     const list = S.missed || [];
     modal(`<h3>Missed invites</h3>${list.length ? `<div class="menu">${list.map(m => `<div class="mrow">${av(m)}<div class="who"><div class="nm">${esc(m.name)}</div><div class="role">wanted to sing · ${new Date(m.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}</div></div><button class="btn btn-line btn-sm" data-act="invite-back" data-arg="${esc(m.token)}">Invite back</button></div>`).join('')}</div>` : '<p class="muted">Nothing missed.</p>'}
@@ -1649,7 +1814,7 @@ const ACT = {
   'invite-back': arg => { S.missed = (S.missed || []).filter(m => m.token !== arg); renderBell(); ACT.req(arg); toast('Invited back 🎤'); },
   'inbox-clear': () => { S.missed = []; renderBell(); closeModal(); },
   'go-home': () => window.scrollTo({ top: 0, behavior: 'smooth' }),
-  party: () => (typeof openParty === 'function' ? openParty() : toast('Party mode is coming')),
+  party: () => openParty(),
   // Your turn's extras in one calm menu: word ideas, next letter, hint, extra time, pass.
   'turn-more': () => {
     const v = S.table; if (!v) return;

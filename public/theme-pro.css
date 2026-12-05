@@ -567,3 +567,40 @@ h3.ig-name { margin: 0; font-size: var(--fs-m) !important; }
 .bellbtn { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--text); display: grid; place-items: center; }
 .bellbtn svg { width: 20px; height: 20px; }
 .bellbtn .dbadge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--pink) !important; color: #fff; font-size: 11px; display: grid; place-items: center; }
+
+/* Party mode: one phone passed around, no internet (5 Dec) */
+.party { position: fixed; inset: 0; z-index: 65; overflow-y: auto; background: var(--bg); color: var(--text);
+  padding: max(14px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom)); animation: partyin .2s ease-out; }
+@keyframes partyin { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+body.partying { overflow: hidden; }
+.party .pclose { position: fixed; top: max(10px, env(safe-area-inset-top)); right: 10px; z-index: 1; }
+.pbox { max-width: 420px; margin: 0 auto; padding-top: 34px; display: flex; flex-direction: column; gap: 10px; }
+.pbox h2 { font-size: 26px !important; line-height: 1.2; margin: 0; }
+.pcenter { display: flex; flex-direction: column; gap: 10px; text-align: center; }
+.plabel { margin: 8px 0 0; color: var(--muted); font-size: var(--fs-s); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.pnames { display: flex; flex-direction: column; gap: 8px; }
+.pname { display: flex; gap: 6px; align-items: center; }
+.pname input { flex: 1; min-height: 48px; font-size: 16px; }
+.padd { align-self: flex-start; }
+.pseg { display: flex; gap: 8px; }
+.pseg .chip { flex: 1; min-height: 44px; justify-content: center; }
+.pnote { font-size: var(--fs-s); margin: 0 0 6px; }
+.pwho { font-size: 34px !important; }
+.pletter { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 88px; font-weight: 700; line-height: 1; color: var(--accent); }
+.pletter small { font-size: 24px; font-weight: 500; color: var(--muted); margin-top: 4px; }
+.pring { position: relative; width: min(60vw, 230px); aspect-ratio: 1; margin: 4px auto; }
+.pring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.pring circle { fill: none; stroke-width: 4; }
+.pring .track { stroke: var(--line); }
+.pring .prog { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset .2s linear; }
+.pring.low .prog { stroke: var(--pink); }
+.pring .pletter { position: absolute; inset: 0; }
+.psecs { margin: 0; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#psong { min-height: 48px; font-size: 16px; text-align: center; }
+.prow { display: flex; justify-content: center; gap: 8px; }
+.pscores { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 6px; }
+.pscores span { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); font-size: var(--fs-s); }
+.pscores span.now { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.pscores span.out { opacity: .45; text-decoration: line-through; }
+.party .board { text-align: left; }
+#boot-party { margin-top: 18px; }
