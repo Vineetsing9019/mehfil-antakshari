@@ -9,7 +9,7 @@ const SILENCE = () => {
   const s = window.speechSynthesis;
   if (s) { const speak = s.speak.bind(s); s.speak = u => { u.volume = 0; return speak(u); }; }
 };
-// The checks type a song and look at the vote at once, so the 2.5 s Undo after Done is off for them (5-undo.cjs tests it).
+// The checks type a song and look at the vote at once, so the 2.5 s Undo after Done is off for them (13-easy-play.cjs tests it).
 const AGE_YES = () => { try { sessionStorage.setItem('ak-age-ok', 'yes'); if (!localStorage.getItem('ak-undo')) localStorage.setItem('ak-undo', 'off'); } catch { /* ignore */ } };
 
 const quietPages = (owner, askAge) => {
