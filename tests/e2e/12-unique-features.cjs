@@ -53,7 +53,11 @@ const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'}  $
     await G.waitForSelector('#screen-table:not([hidden])');
     await wait(2500); // voices connect
     await H.$eval('#t-start', e => e.click());
-    await wait(3200); // the 3-2-1
+    await wait(700);
+    const op = await H.$eval('.cd321 .opener', e => e.innerText).catch(() => '');
+    check('the game opens with "Baithe baithe kya karein…" over the 3-2-1', op.includes('Baithe baithe') && op.includes('prabhu ka naam'), op.slice(0, 40));
+    await H.screenshot({ path: OUT + '41-opener.png' });
+    await wait(2600); // the rest of the 3-2-1
     let singer = (await myTurn(H)) ? H : (await myTurn(G)) ? G : null;
     check('a turn starts', !!singer);
     const listener = singer === H ? G : H;

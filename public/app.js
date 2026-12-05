@@ -775,7 +775,8 @@ function renderTable() {
     showOver();
   }
   // 15. A 3-2-1 countdown the moment a game starts.
-  if (v.type === 'game' && v.state === 'playing' && S.lastState && S.lastState !== 'playing' && !v.trail.length) countdown321();
+  // (A new game's trail already has its "Game on!" line, so look for songs, not an empty trail.)
+  if (v.type === 'game' && v.state === 'playing' && S.lastState && S.lastState !== 'playing' && !v.trail.some(x => x.song)) countdown321();
   S.lastState = v.state;
   const key = v.turn + ':' + v.trail.length;
   if (v.type === 'game' && v.state === 'playing' && key !== S.lastTurnKey) {
@@ -867,16 +868,27 @@ function renderStage() {
   if (v.state === 'playing' && v.type === 'game') tickOnce();
   S.shownLetter = v.state === 'playing' ? v.letter : null; // 11. the letter pops in only when it changes
 }
+// 3-2-1, with the line every antakshari in India starts with.
 function countdown321() {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const el = document.createElement('div');
   el.className = 'cd321'; el.setAttribute('aria-hidden', 'true');
+  const dv = S.table && S.table.settings.lang !== 'en';
+  el.innerHTML = `<div class="cdbox"><b></b><p class="opener">${dv
+    ? 'बैठे बैठे क्या करें, करना है कुछ काम…<br>शुरू करो अंताक्षरी, लेके प्रभु का नाम!'
+    : 'Baithe baithe kya karein, karna hai kuch kaam…<br>Shuru karo Antakshari, leke prabhu ka naam!'}</p></div>`;
   document.body.appendChild(el);
-  ['3', '2', '1', 'Sing!'].forEach((t, i) => setTimeout(() => { el.innerHTML = `<b>${t}</b>`; if (i < 3) tickSound(); else chime([523, 784]); }, i * 450));
-  setTimeout(() => el.remove(), 2000);
+  ['3', '2', '1', 'Sing!'].forEach((t, i) => setTimeout(() => {
+    const b = document.createElement('b'); b.textContent = t;
+    el.querySelector('b')?.replaceWith(b);
+    if (i < 3) tickSound(); else chime([523, 784]);
+  }, i * 600));
+  setTimeout(() => el.remove(), 2900);
 }
 // 10. "Your turn!" in a big card for a moment, so nobody misses it (it never blocks a tap).
 function yourTurnPop(v) {
+  // The first singer of a game sees it right after the 3-2-1, not hidden under it.
+  if (document.querySelector('.cd321')) { setTimeout(() => { if (S.table?.turn === S.token) yourTurnPop(S.table); }, 2950); return; }
   document.querySelector('.ytpop')?.remove();
   const el = document.createElement('div');
   el.className = 'ytpop'; el.setAttribute('aria-hidden', 'true');

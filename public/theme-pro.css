@@ -632,3 +632,9 @@ body.myturn .sur canvas { height: 32px; }
 
 /* Party mode: the last turn's result sits on the pass screen (no pop-ups over the next name) (5 Dec) */
 .pres { align-self: center; margin: 0; padding: 6px 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: var(--fs-s); font-weight: 600; }
+
+/* The traditional opener over the 3-2-1 (5 Dec) */
+.cd321 .cdbox { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 0 20px; }
+.cd321 .cdbox b:empty { display: none; }
+.cd321 .opener { margin: 0; max-width: 340px; padding: 12px 18px; border-radius: 16px; background: rgba(17, 20, 30, .8); color: #fff; font-size: 16px; line-height: 1.55; text-align: center; font-style: italic; text-wrap: balance; animation: cdfade .4s ease-out; }
+@keyframes cdfade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
