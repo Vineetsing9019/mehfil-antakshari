@@ -6,6 +6,47 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* ---------- when something breaks ---------- */
+// An unexpected error in Mehfil's own code: the server log gets what broke and where (never who you are), so it can be
+// fixed, and you get one calm note with Reload in case a screen is stuck. Errors from other scripts (browser add-ons)
+// and promises that are not Mehfil's (a phone blocking autoplay) are left alone. The note's buttons work on their own,
+// so they still work if the error broke the rest of the page.
+(() => {
+  let sent = 0, noted = false;
+  const report = (msg, where) => {
+    if (sent >= 5) return;
+    sent++;
+    const screen = ['boot', 'join', 'lobby', 'table'].find(s => document.getElementById('screen-' + s)?.hidden === false) || '';
+    const body = JSON.stringify({ msg: String(msg || '').slice(0, 300), where: String(where || '').slice(0, 200), screen, ua: navigator.userAgent.slice(0, 160) });
+    try {
+      if (!navigator.sendBeacon?.('/client-error', new Blob([body], { type: 'application/json' }))) {
+        fetch('/client-error', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+      }
+    } catch { /* nothing more to do */ }
+  };
+  const note = () => {
+    if (noted || !document.body) return;
+    noted = true;
+    const bar = document.createElement('div');
+    bar.className = 'oopsbar';
+    bar.setAttribute('role', 'alert');
+    bar.innerHTML = '<span>Something went wrong on this screen.</span><button class="btn btn-line btn-sm" type="button">Reload</button><button class="ico" type="button" aria-label="Close">✕</button>';
+    const [reload, close] = bar.querySelectorAll('button');
+    reload.onclick = () => location.reload();
+    close.onclick = () => bar.remove();
+    document.body.appendChild(bar);
+  };
+  window.addEventListener('error', e => {
+    if (!String(e.filename || '').startsWith(location.origin + '/app.js')) return;
+    report(e.message, `app.js:${e.lineno}:${e.colno}`);
+    note();
+  });
+  window.addEventListener('unhandledrejection', e => {
+    const r = e.reason, stack = String(r?.stack || '');
+    if (!stack.includes('/app.js')) return;
+    report(r?.message || r, stack.split('\n').find(l => l.includes('/app.js'))?.trim());
+  });
+})();
 const DEFAULT_SEEDS = ['Mehfil', 'Sargam', 'Taal', 'Raag', 'Dhun', 'Geet', 'Sur', 'Lehar', 'Jhankaar', 'Tarana', 'Ghazal', 'Qawwali'];
 // Classic default avatar: the person's initials on a rich colour, drawn here in the browser.
 // Nothing is loaded from another site, so names are never sent anywhere.
@@ -2248,7 +2289,7 @@ const ACT = {
     modal(`<h3>Thanks for telling us</h3><p>We'll look into it. Reports are private: they won't know it was you.</p>
       <div class="row"><button class="btn btn-primary" data-act="close">Done</button><button class="btn btn-line" data-act="block-yes" data-arg="${esc(tok)}">Also block</button></div>`);
   },
-  privacy: () => modal(`<h3>Privacy</h3><p>Mehfil stores your name, username, city, bio, photos, singing stats and reports. Others can see your name, username, city, bio, photos and stats. Use "Delete my profile" on your profile to remove them.</p><p>Instant replay: while someone sings at your table, your phone keeps the sound of their turn only until the table has voted, so you can hear it again before you vote. The Sur meter also works only on your phone. Neither is uploaded or saved.</p><div class="row"><button class="btn btn-primary" data-act="close">OK</button></div>`),
+  privacy: () => modal(`<h3>Privacy</h3><p>Mehfil stores your name, username, city, bio, photos, singing stats and reports. Others can see your name, username, city, bio, photos and stats. Use "Delete my profile" on your profile to remove them.</p><p>Instant replay: while someone sings at your table, your phone keeps the sound of their turn only until the table has voted, so you can hear it again before you vote. The Sur meter also works only on your phone. Neither is uploaded or saved.</p><p>If Mehfil itself hits an error, the server log gets what broke and where (not who you are), so it can be fixed.</p><div class="row"><button class="btn btn-primary" data-act="close">OK</button></div>`),
   'invite-yes': arg => { send('invite:respond', { fromToken: arg, accept: true }); S.invites.shift(); closeModal(); if (S.invites.length) renderInvite(); },
   'invite-no': arg => { send('invite:respond', { fromToken: arg, accept: false }); S.invites.shift(); closeModal(); if (S.invites.length) renderInvite(); },
   leave: () => {

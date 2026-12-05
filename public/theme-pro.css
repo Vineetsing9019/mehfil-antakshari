@@ -720,3 +720,7 @@ html.tv .center .deva { font-size: 4vh; }
 .center .lrow .eq i { height: 30px; transform: scaleY(0); transform-origin: center; will-change: transform; }
 .seat .seatav::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid var(--teal); opacity: calc(var(--lvl, 0) * 1.4); transition: opacity .12s linear; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .seat .seatav::after { transition: none; } }
+
+/* When something breaks: one calm note at the top with Reload (5 Dec) */
+.oopsbar { position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 95; display: flex; align-items: center; gap: 8px; width: min(440px, calc(100% - 24px)); padding: 8px 8px 8px 14px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(16, 24, 40, .16); font-size: var(--fs-s); text-align: left; }
+.oopsbar span { flex: 1; }

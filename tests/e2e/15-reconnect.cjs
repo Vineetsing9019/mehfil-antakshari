@@ -101,6 +101,18 @@ const restore = () => { open = true; };
     for (let i = 0; i < 30 && pts < pts0 + 10; i++) { await wait(400); pts = parseInt((await state()).me, 10) || 0; }
     check('…and a song still counts (the AI votes it in)', pts >= pts0 + 10, `${pts0} → ${pts} pts`);
     await A.screenshot({ path: OUT + '51-reconnect-after.png' });
+
+    // When Mehfil itself breaks: one calm note with Reload (an error from another script is left alone)
+    await A.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { message: 'a browser add-on broke', filename: 'chrome-extension://x/y.js' })));
+    await wait(300);
+    check('an error from another script shows nothing', !(await A.$('.oopsbar')));
+    await A.evaluate(() => window.dispatchEvent(new ErrorEvent('error', { message: 'test: something broke', filename: location.origin + '/app.js', lineno: 1, colno: 1 })));
+    await wait(300);
+    const note = await A.$eval('.oopsbar', e => e.innerText.replace(/\n/g, ' ')).catch(() => '');
+    check('an error in Mehfil shows one calm note with Reload', note.includes('Something went wrong') && note.includes('Reload'), note);
+    await A.screenshot({ path: OUT + '52-oops-note.png' });
+    await A.$eval('.oopsbar [aria-label=Close]', e => e.click());
+    check('✕ closes the note', !(await A.$('.oopsbar')));
   } catch (e) {
     console.log('FAIL  walk: ' + (e && e.message));
   }

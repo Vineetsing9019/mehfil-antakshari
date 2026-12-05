@@ -75,6 +75,18 @@ const STARTED = Date.now();
 const VERSION = (process.env.RENDER_GIT_COMMIT || 'dev').slice(0, 7);
 app.get('/healthz', (req, res) => res.set('Cache-Control', 'no-store').json({ ok: true, version: VERSION, uptimeSec: Math.round((Date.now() - STARTED) / 1000), online: live.size, tables: tables.size }));
 app.get('/config',(req, res) => res.json({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, ...EXTRA_ICE] }));
+// Mehfil's own errors from phones (what broke and where, never who), so they can be fixed. At most 30 a minute go to the
+// log, each line cleaned of control characters and cut short.
+let clientErrors = 0;
+setInterval(() => { clientErrors = 0; }, 60 * 1000).unref();
+app.post('/client-error', express.json({ limit: '2kb', type: () => true }), (req, res) => {
+  if (clientErrors++ < 30) {
+    const b = req.body && typeof req.body === 'object' ? req.body : {};
+    const one = s => String(s ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').slice(0, 300);
+    console.warn(`client error: ${one(b.msg)} @ ${one(b.where)} [${one(b.screen)}] ${one(b.ua)}`);
+  }
+  res.status(204).end();
+});
 
 const httpServer = http.createServer(app);
 const pems = selfsigned.generate([{ name: 'commonName', value: 'antakshari.local' }], { days: 365, keySize: 2048 });

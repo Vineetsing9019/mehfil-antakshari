@@ -48,6 +48,12 @@ const lastToast = st => st.toasts[st.toasts.length - 1];
 const getText = path => new Promise((res, rej) => require('http').get(URL + path, r => {
   let body = ''; r.on('data', c => { body += c; }); r.on('end', () => res({ status: r.statusCode, body, headers: r.headers }));
 }).on('error', rej));
+const postText = (path, body) => new Promise((res, rej) => {
+  const r = require('http').request(URL + path, { method: 'POST', headers: { 'Content-Type': 'application/json' } }, x => {
+    let out = ''; x.on('data', c => { out += c; }); x.on('end', () => res({ status: x.statusCode, body: out }));
+  });
+  r.on('error', rej); r.end(body);
+});
 const msgs = { seen: 0 };
 
 async function main() {
@@ -457,6 +463,9 @@ async function main() {
     check('a broken address: short message, no code details', bad.status === 400 && !bad.body.includes('node_modules') && !/at \w+ \(/.test(bad.body), bad.body.slice(0, 60));
     const hz = JSON.parse((await getText('/healthz')).body);
     check('health check: version, people online and tables', hz.version === 'dev' && hz.online >= 2 && typeof hz.tables === 'number', JSON.stringify(hz));
+    const ce = await postText('/client-error', JSON.stringify({ msg: 'test\nline', where: 'app.js:1:1', screen: 'lobby' }));
+    const ceBad = await postText('/client-error', '{not json');
+    check('a phone can report an error (204, nothing sent back); a broken report is refused quietly', ce.status === 204 && ce.body === '' && ceBad.status === 400 && !ceBad.body.includes('node_modules'), `${ce.status} ${ceBad.status}`);
     const lb = await getText('/leaderboard');
     check('This week board is cached for 30 s', lb.headers['cache-control'] === 'public, max-age=30');
     const qrSvg = await getText('/qr/ABCDEF.svg');
