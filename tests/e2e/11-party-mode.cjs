@@ -67,7 +67,8 @@ const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'}  $
     await A.waitForSelector('#psong');
     await tap('#party [data-act=party-miss]');
     await wait(150);
-    check('"Couldn\'t" costs a heart and passes to Meera on the same letter', (await text('#party')).includes('Meera') && (await A.$eval('#party .pletter', e => e.firstChild.textContent.trim())) === 'R' && (await toasts()).includes('Ravi loses a ❤'));
+    check('"Couldn\'t" costs a heart and passes to Meera on the same letter', (await text('#party')).includes('Meera') && (await A.$eval('#party .pletter', e => e.firstChild.textContent.trim())) === 'R' && (await text('#party .pres')).includes('Ravi loses a ❤'));
+    check('the turn result shows on the pass screen, not as pop-ups over it', !(await toasts()).includes('loses a'));
 
     // 4. Meera sings without typing: she picks the letter it ended on
     await tap('#party [data-act=party-ready]');

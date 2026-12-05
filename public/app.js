@@ -1226,13 +1226,13 @@ function partyStart(again) {
   if (names.length < 2) { toast('Add at least 2 singers'); return; }
   if (!again) store.set('ak-party', JSON.stringify({ names, secs: P.secs }));
   P.players = names.map(name => ({ name, lives: 3, score: 0 }));
-  P.idx = 0; P.songs = []; P.pending = null; P.fix = false;
+  P.idx = 0; P.songs = []; P.pending = null; P.fix = false; P.note = null;
   P.letter = 'ABCDEGHJKMNPRST'[Math.floor(Math.random() * 15)];
   keepAwake(true);
   P.step = 'pass'; renderParty();
 }
 function partyTurn() {
-  P.step = 'turn'; P.ends = Date.now() + P.secs * 1000; P.tick = null;
+  P.step = 'turn'; P.ends = Date.now() + P.secs * 1000; P.tick = null; P.note = null;
   renderParty();
   chime([523, 659, 784]);
   partyStop();
@@ -1269,7 +1269,7 @@ function partyScore(song, next) {
   P.songs.push({ by: pl.name, song: song || '', from: P.letter, next });
   P.letter = next; P.pending = null;
   chime([784, 988, 1175]); confetti(24);
-  toast(`+${pts} for ${pl.name}${P.fast ? ' ⚡' : ''} · next letter ${next}`);
+  P.note = `${pl.name} +${pts}${P.fast ? ' ⚡ fast' : ''} · next letter ${next}`;
   partyNext();
 }
 function partyMiss(timeUp) {
@@ -1277,7 +1277,7 @@ function partyMiss(timeUp) {
   const pl = P.players[P.idx];
   pl.lives = Math.max(0, pl.lives - 1);
   navigator.vibrate?.(200);
-  toast(timeUp ? `Time's up! ${pl.name} loses a ❤` : `${pl.name} loses a ❤`);
+  P.note = timeUp ? `Time's up! ${pl.name} loses a ❤` : `${pl.name} loses a ❤`;
   partyNext();
 }
 function partyNext() {
@@ -1311,7 +1311,7 @@ function renderParty() {
       <p class="muted pnote">Everyone has 3 ❤. No song in time? You lose one. The last singer left wins.</p>
       <button class="btn btn-primary btn-block btn-lg" data-act="party-go">Start</button>`;
   } else if (P.step === 'pass') {
-    h = `<div class="pcenter"><p class="plabel">Pass the phone to</p><h2 class="pwho">${esc(P.players[P.idx].name)}</h2>
+    h = `<div class="pcenter">${P.note ? `<p class="pres" role="status">${esc(P.note)}</p>` : ''}<p class="plabel">Pass the phone to</p><h2 class="pwho">${esc(P.players[P.idx].name)}</h2>
       ${big(P.letter)}
       <p class="muted">Sing a song that starts with ${esc(P.letter)}</p>
       <button class="btn btn-primary btn-block btn-lg" data-act="party-ready">Start my turn</button>
