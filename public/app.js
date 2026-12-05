@@ -1091,6 +1091,30 @@ window.visualViewport?.addEventListener('resize', () => {
   const a = document.activeElement;
   if (a?.matches?.('input, textarea') && !a.closest('.sheet, .sheet-panel')) setTimeout(() => a.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
 });
+// Swipe a sheet down to close it (when it is scrolled to the top), like any phone app.
+(() => {
+  let y0 = null, el = null, dy = 0;
+  document.addEventListener('touchstart', e => {
+    const s = e.target.closest?.('.sheet, .sheet-panel');
+    y0 = null;
+    if (!s || s.scrollTop > 0 || e.target.closest('input, textarea, .intro-track, .pgrid, .chatlog, .az')) return;
+    if (s.classList.contains('sheet') && !S.modalDismiss) return;
+    y0 = e.touches[0].clientY; el = s; dy = 0;
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    el.style.transition = 'none';
+    el.style.transform = dy ? `translateY(${dy}px)` : '';
+  }, { passive: true });
+  document.addEventListener('touchend', () => {
+    if (y0 === null) return;
+    y0 = null;
+    el.style.transition = 'transform .2s ease';
+    if (dy > 90) { el.style.transform = 'translateY(100%)'; setTimeout(() => (el.classList.contains('sheet-panel') ? closeSheet() : closeModal()), 180); }
+    else el.style.transform = '';
+  }, { passive: true });
+})();
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');
