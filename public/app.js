@@ -1299,7 +1299,7 @@ function renderChatLog() {
   if (!v || !box) return;
   const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
   box.innerHTML = v.chat.length ? v.chat.map(m => m.from
-    ? `<div class="msg">${m.from === S.token ? `<b>${esc(m.name)}</b>` : `<b class="who-link" data-act="chat-profile" data-arg="${esc(m.from)}" role="button" tabindex="0">${esc(m.name)}</b>`}${esc(m.text)}</div>`
+    ? `<div class="msg${m.from === S.token ? ' me' : ''}">${m.from === S.token ? `<b>${esc(m.name)}</b>` : `<b class="who-link" data-act="chat-profile" data-arg="${esc(m.from)}" role="button" tabindex="0">${esc(m.name)}</b>`}${esc(m.text)}</div>`
     : `<div class="msg sys">${esc(m.text)}</div>`).join('') : '<div class="msg sys">Say hello to the table 👋</div>';
   if (atBottom) box.scrollTop = box.scrollHeight;
 }

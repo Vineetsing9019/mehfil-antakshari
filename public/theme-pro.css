@@ -525,3 +525,11 @@ body.myturn .yourturn { margin-top: 6px; }
 .av.away { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--line) !important; }
 
 .seat { -webkit-touch-callout: none; cursor: pointer; }
+
+/* Chat as bubbles: yours on the right in the accent colour, others on the left with their name. */
+.chatlog { gap: 6px !important; }
+.msg { align-self: flex-start; max-width: 82%; padding: 8px 12px; border-radius: 18px 18px 18px 6px; background: var(--bg); color: var(--text); text-align: left; }
+.msg b { display: block; font-size: 11px; font-weight: 600; color: var(--muted); margin: 0 0 1px; }
+.msg.me { align-self: flex-end; background: var(--accent); color: #fff; border-radius: 18px 18px 6px 18px; }
+.msg.me b { display: none; }
+.msg.sys { align-self: center; max-width: 100%; padding: 2px 8px; background: none; color: var(--muted); font-size: 12px; text-align: center; }
