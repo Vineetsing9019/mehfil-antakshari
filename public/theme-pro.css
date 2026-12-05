@@ -476,3 +476,16 @@ body.myturn .yourturn { margin-top: 6px; }
   .sheet::before, .sheet-panel::before { content: ""; display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: -10px auto 14px; }
 }
 @media (min-width: 641px) { .sheet.full { max-height: 92vh; } }
+
+/* Home tab bar: Home · Leaderboard · Practice · Party · Profile (your photo), fixed at the bottom like Instagram. */
+.hometabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: space-around;
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, .96); border-top: 1px solid var(--line);
+  backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); }
+.ht { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; padding: 4px 0; border: 0; background: none; color: var(--muted); font-size: 11px; font-weight: 500; }
+.ht.on { color: var(--text); }
+.ht.on svg { stroke-width: 2.3; }
+.tabme { width: 26px; height: 26px; display: grid; place-items: center; }
+.tabme .av { width: 26px !important; height: 26px !important; font-size: 12px; border: 1px solid var(--line); }
+.home { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+.top .mechip { display: none !important; }
+@media (prefers-color-scheme: dark) { .hometabs { background: rgba(24, 27, 36, .96); } }

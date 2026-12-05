@@ -244,6 +244,7 @@ function renderMe() {
   if (!S.me || !S.named) { btn.hidden = true; return; }
   btn.hidden = false;
   btn.innerHTML = `${av(S.me)}<span>${esc(S.me.name)}</span>`;
+  const tab = $('#tab-me'); if (tab) tab.innerHTML = av(S.me); // your photo is the Profile tab, like Instagram
 }
 
 function av(p, extra = '') {
@@ -1556,6 +1557,8 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  'go-home': () => window.scrollTo({ top: 0, behavior: 'smooth' }),
+  party: () => (typeof openParty === 'function' ? openParty() : toast('Party mode is coming')),
   // Your turn's extras in one calm menu: word ideas, next letter, hint, extra time, pass.
   'turn-more': () => {
     const v = S.table; if (!v) return;

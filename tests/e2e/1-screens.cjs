@@ -73,7 +73,9 @@ const check = (name, ok, detail = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}
   check('tapping an AI singer offers "Sing with …"', /Sing with \w+/.test(sing), sing.split('\n').find(l => l.startsWith('Sing with')) || '');
   await A.$eval('#modal-root [data-act=close]', e => e.click());
   await wait(200);
-  await A.$eval('[data-act=howto]', e => e.click());
+  await A.$eval('.top [data-act=help]', e => e.click());
+  await wait(200);
+  await A.$eval('#modal-root [data-act=howto]', e => e.click());
   await wait(200);
   check('How to play opens as a small pop-up', (await A.$eval('#modal-root', e => e.innerText)).includes('big letter'));
   await A.$eval('#modal-root [data-act=close]', e => e.click());
