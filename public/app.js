@@ -549,7 +549,7 @@ function renderFindList() {
     else if (p.tableCode) act = `<button class="btn btn-line btn-sm" data-act="join-tap" data-arg="${esc(p.tableCode)}">Join</button>`;
     else act = '<span class="pstate">Busy</span>';
     const where = p.status === 'free' ? 'Free to sing' : p.tableCode ? (p.tableType === 'jam' ? 'Singing together' : p.status === 'playing' ? 'In a game · join to listen' : 'At a table') : 'At a private table';
-    return `<div class="mrow">${av(p)}<div class="who"><div class="nm">${esc(p.name)}${p.bot ? '<span class="aib">AI</span>' : ''}</div><div class="role">${p.bot ? 'AI singer' : '@' + esc(p.handle) + ' · ' + where}</div></div>${act}</div>`;
+    return `<div class="mrow">${av(p, p.status === 'free' ? 'on' : 'away')}<div class="who"><div class="nm">${esc(p.name)}${p.bot ? '<span class="aib">AI</span>' : ''}</div><div class="role">${p.bot ? 'AI singer' : '@' + esc(p.handle) + ' · ' + where}</div></div>${act}</div>`;
   }).join('') : `<div class="muted inv-empty">${q ? 'No one online with that name. Share your table link so they can join.' : 'No one online yet.'}</div>`;
 }
 let findTimer = null;
