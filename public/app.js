@@ -827,7 +827,7 @@ function renderStage() {
     return `<div class="seat ${isTurn ? 'turn' : ''} ${out ? 'out' : ''}" style="left:${x}%;top:${y}%" title="${esc(m.name)}"${m.bot ? '' : ` data-tok="${esc(m.token)}"`}>
       <div class="seatav">${av(m)}${m.isHost ? '<span class="crown">👑</span>' : ''}${isTurn || onStage ? '<span class="micb">🎤</span>' : ''}</div>
       <div class="nm">${m.bot ? '<span class="aib">AI</span>' : ''}${esc(m.name.split(' ')[0])}${m.role === 'listener' ? ' · listening' : ''}</div>${hearts}
-      ${v.type === 'game' ? `<div class="meta">${m.score} pts${teams && m.team ? ' · ' + m.team : ''}</div>` : ''}</div>`;
+      ${v.type === 'game' ? `<div class="meta" data-pk="${esc(m.token || m.name)}" data-pts="${m.score}">${m.score} pts${teams && m.team ? ' · ' + m.team : ''}</div>` : ''}</div>`;
   }).join('');
   const verify = v.verifying ? `<div class="verify">
       <p>${voteQuestion(v)} Next letter: <b>${esc(v.verifying.next)}</b></p>
@@ -871,6 +871,7 @@ function renderStage() {
   const sur = v.state === 'playing' && v.type === 'game' ? `<div class="sur" id="sur"${S.surOn ? '' : ' hidden'}><canvas width="240" height="44" aria-hidden="true"></canvas><div class="sur-t"><b>—</b><small>Sur meter</small></div></div>` : '';
   $('#t-stage').innerHTML = `<div class="stage" id="stage"><div class="rug"></div>${ring}<div class="center">${center}</div>${seats}${verify}</div>${lyric}${sur}${nextUp}${teamLine}${crowd}`;
   surTick(true);
+  seatCount();
   if (v.state === 'playing' && v.type === 'game') tickOnce();
   S.shownLetter = v.state === 'playing' ? v.letter : null; // 11. the letter pops in only when it changes
 }
@@ -1543,6 +1544,26 @@ function renderTvBar() {
 }
 // Leaving full screen (Esc on a laptop) leaves TV mode too.
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.documentElement.classList.contains('tv')) tvMode(false); });
+// 30. A singer's points count up on their seat when they go up (from the number shown before), like a score ticker.
+function seatCount() {
+  const was = S.seatPts || (S.seatPts = new Map());
+  const still = document.visibilityState !== 'visible' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  $$('#t-stage .seat .meta[data-pk]').forEach(el => {
+    const k = el.dataset.pk, to = Number(el.dataset.pts), from = was.get(k);
+    was.set(k, to);
+    if (still || from == null || !(to > from)) return;
+    const rest = el.textContent.slice(String(to).length); // " pts" and the team
+    const t0 = performance.now();
+    const step = t => {
+      if (!el.isConnected) return;
+      const p = Math.min(1, (t - t0) / 700);
+      el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3))) + rest;
+      if (p < 1) requestAnimationFrame(step);
+    };
+    el.textContent = from + rest;
+    requestAnimationFrame(step);
+  });
+}
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');

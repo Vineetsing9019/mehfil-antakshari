@@ -1,7 +1,7 @@
 // End-to-end check in a real browser (headless Chrome, phone size). Start the server first (npm start), then run:
 //   node tests/e2e/13-easy-play.cjs      (or npm run e2e for all of them)
 // The easy-play pieces: Practice from the tab bar, the ⋯ More menu on your turn, 10 more seconds (once per game),
-// Undo after Done, the profile tabs (Photos · Songs · Badges) with the song just sung,
+// Undo after Done, points counting up on the seat, the profile tabs (Photos · Songs · Badges) with the song just sung,
 // and Edit profile with Cancel · Save at the top.
 // Settings: URL (default http://localhost:5090), CHROME (path to Chrome).
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -75,9 +75,16 @@ const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'}  $
     check('Undo keeps the song in the box and the turn', (await myTurn()) && (await A.$eval('#in-song', e => e.value)).startsWith(L) && !(await A.$('.undobar')));
     await A.$eval('[data-act=song-done]', e => e.click());
     await keepIfAsked();
-    await wait(3300);
+    const seen = []; // every number the seat shows while the points arrive
+    for (const end = Date.now() + 6000; Date.now() < end;) {
+      const s = await A.$eval('.seat[data-tok] .meta', e => [parseInt(e.textContent, 10), Number(e.dataset.pts)]).catch(() => [-1, 0]);
+      if (seen[seen.length - 1] !== s[0]) seen.push(s[0]);
+      if (s[0] >= 10 && s[0] === s[1]) break;
+      await wait(25);
+    }
     const pts = await A.$eval('.seat[data-tok] .meta', e => parseInt(e.textContent, 10)).catch(() => 0);
     check('without Undo it goes after 2.5 s, and the AI votes it in', pts >= 10, pts + ' pts');
+    check('the points count up on the seat instead of jumping', seen.some(n => n > 0 && n < pts), seen.join(' → '));
 
     // 4. Profile tabs: Photos · Songs · Badges, with the song just sung
     await A.$eval('.t-top [data-act=leave]', e => e.click());
