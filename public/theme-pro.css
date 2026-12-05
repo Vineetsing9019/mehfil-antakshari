@@ -29,8 +29,7 @@ body {
 *, *::before, *::after { text-shadow: none !important; }
 .dot, .micstate.live .led, .seat .seatav, .brand-mark { box-shadow: none !important; }
 
-/* 1. Decorative top lights: removed. */
-.lights { display: none !important; }
+/* 1. Decorative top lights: removed (the element and its script are gone too, 5 Dec). */
 
 /* 8. Wordmark: plain text, no gradient. */
 .brand .hi,

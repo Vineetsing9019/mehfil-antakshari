@@ -2466,10 +2466,6 @@ function seatLevels() {
 // 55. No internet: say so plainly; Socket.IO reconnects by itself when the connection is back.
 window.addEventListener('offline', () => { $('#netbar').textContent = "You're offline. Mehfil will reconnect when you're back."; $('#netbar').hidden = false; });
 window.addEventListener('online', () => { $('#netbar').textContent = 'Reconnecting…'; if (socket.connected) $('#netbar').hidden = true; });
-(() => {
-  const L = $('.lights');
-  if (L) L.innerHTML = '<i style="background:var(--gold);box-shadow:0 0 12px var(--gold)"></i><i style="background:var(--pink);box-shadow:0 0 12px var(--pink)"></i><i style="background:var(--teal);box-shadow:0 0 12px var(--teal)"></i><i style="background:var(--saffron);box-shadow:0 0 12px var(--saffron)"></i>'.repeat(Math.max(3, Math.floor(innerWidth / 60)));
-})();
 S.iceReady = fetch('/config').then(r => r.json()).then(c => { S.ice = c.iceServers; }).catch(() => {});
 // Keyboard: Escape closes the open sheet or pop-up (not the 16+ question or an invite that is waiting).
 // Enter or Space on a role="button" element (like the table code) acts like a tap.

@@ -25,8 +25,9 @@ check('the professional stylesheet is linked after the old one', () => {
 check('text shadows (neon glow) are switched off everywhere', () => {
   assert.match(pro, /text-shadow:\s*none\s*!important/);
 });
-check('the decorative top lights are hidden', () => {
-  assert.match(pro, /\.lights\s*\{\s*display:\s*none\s*!important/);
+check('the decorative top lights are gone (no element, no script that builds them)', () => {
+  assert.ok(!/class="lights"/.test(html), 'index.html must not have the lights element');
+  assert.ok(!fs.readFileSync(path.join(pub, 'app.js'), 'utf8').includes('.lights'), 'app.js must not build the lights');
 });
 check('the offline cache includes the professional stylesheet', () => {
   assert.match(sw, /\/theme-pro\.css/);
