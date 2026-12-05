@@ -113,6 +113,23 @@ const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'}  $
     await s2.$eval('[data-act=vote][data-arg=up]', e => e.click());
     const pts = await l2.waitForSelector('#stage .points', { timeout: 4000 }).then(e => e.evaluate(x => x.textContent)).catch(() => '');
     check('a fast song on a tough letter earns +20 and says why', pts.startsWith('+20') && pts.includes('fast') && pts.includes('tough'), pts);
+
+    // TV mode: a big stage for a TV, with the join code and QR in the corner
+    await H.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
+    await wait(300);
+    await H.$eval('[data-act=sheet][data-arg=settings]', e => e.click());
+    await wait(300);
+    await H.$eval('[data-act=tv]', e => e.click());
+    await wait(500);
+    const tvOn = await H.evaluate(() => document.documentElement.classList.contains('tv') && getComputedStyle(document.querySelector('.dock')).display === 'none' && getComputedStyle(document.querySelector('#t-action')).display === 'none');
+    const bar = await H.$eval('#tvbar', e => e.innerText).catch(() => '');
+    check('TV mode: big stage, no phone controls, the join code in the corner', tvOn && bar.includes(code), bar.replace(/\n/g, ' '));
+    const big = await H.evaluate(() => document.querySelector('.stage').getBoundingClientRect().height);
+    check('TV mode: the stage fills most of the screen height', big > 720 * 0.7, Math.round(big) + 'px');
+    await H.screenshot({ path: OUT + '44-tv-mode.png' });
+    await H.$eval('#tvbar [data-act=tv-off]', e => e.click());
+    await wait(300);
+    check('✕ leaves TV mode', !(await H.evaluate(() => document.documentElement.classList.contains('tv'))) && !(await H.$('#tvbar')));
   } catch (e) {
     console.log('FAIL  walk: ' + (e && e.message));
   }

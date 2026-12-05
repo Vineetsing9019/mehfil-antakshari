@@ -227,6 +227,7 @@ function show(id) {
   const apply = () => {
     ['boot', 'join', 'lobby', 'table'].forEach(s => { $('#screen-' + s).hidden = s !== id; });
     document.body.classList.toggle('on-table', id === 'table');
+    if (id !== 'table' && document.documentElement.classList.contains('tv')) tvMode(false);
     $('#mechip').hidden = !S.named || id === 'boot';
     if (was !== id) window.scrollTo(0, 0);
   };
@@ -809,6 +810,7 @@ function renderTable() {
   if (S.camOn && !S.camPending && myMember(v) && !myMember(v).cam) camOff(false);
   syncVideos();
   keepAwake(v.state === 'playing' || v.type === 'jam');
+  if (document.documentElement.classList.contains('tv')) renderTvBar();
 }
 
 function renderStage() {
@@ -1515,6 +1517,31 @@ function chainHtml(steps, who) {
   if (!steps.length) return '';
   return `<h4 class="sec chain-h">Song chain</h4><div class="chain" role="list" aria-label="Song chain"><span class="cl" role="listitem">${esc(steps[0].from || '')}</span>${steps.map(s => `<span class="cs" role="listitem"><b>🎵 ${esc(s.song || 'A song')}</b><small>${esc(who(s.by))}${s.dedic ? ' · 💐 ' + esc(who(s.dedic)) : ''}</small></span><span class="cl" role="listitem">${esc(s.next || '')}</span>`).join('')}</div>`;
 }
+/* ---------- TV mode: the stage fills a TV or laptop, and everyone sings from their own phone ---------- */
+function tvMode(on) {
+  const root = document.documentElement;
+  root.classList.toggle('tv', on);
+  if (on) {
+    if (S.sheet) closeSheet();
+    closeModal();
+    root.requestFullscreen?.().catch(() => { /* not allowed here: TV mode still works in the window */ });
+    toast('TV mode: everyone joins on their phone with the code. ✕ leaves TV mode.');
+  } else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  renderTvBar();
+  if (S.table) renderStage();
+}
+// The corner card on the TV: the QR code, the site and the table code, and ✕.
+function renderTvBar() {
+  let bar = $('#tvbar');
+  const code = document.documentElement.classList.contains('tv') && S.table?.code;
+  if (!code) { bar?.remove(); return; }
+  if (bar && bar.dataset.code === code) return;
+  if (!bar) { bar = document.createElement('div'); bar.id = 'tvbar'; bar.className = 'tvbar'; document.body.appendChild(bar); }
+  bar.dataset.code = code;
+  bar.innerHTML = `<img src="/qr/${esc(code)}.svg" alt="QR code to join table ${esc(code)}" width="96" height="96"><div><small>Join on your phone</small><b>${esc(location.host)}</b><span>Code <b>${esc(code)}</b></span></div><button class="ico" data-act="tv-off" aria-label="Leave TV mode">✕</button>`;
+}
+// Leaving full screen (Esc on a laptop) leaves TV mode too.
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.documentElement.classList.contains('tv')) tvMode(false); });
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');
@@ -1627,6 +1654,7 @@ function renderSheet() {
     <h4 class="sec">You</h4>
     <label class="switch">Sounds and vibration <input type="checkbox" ${S.sfx ? 'checked' : ''} data-act="sfx" aria-label="Sounds and vibration"></label>
     <label class="switch">Bigger text <input type="checkbox" ${S.big ? 'checked' : ''} data-act="big-text" aria-label="Bigger text"></label>
+    <label class="switch">TV mode (a big stage for a TV or laptop) <input type="checkbox" data-act="tv" aria-label="TV mode"></label>
     <h4 class="sec">Table and game</h4>
     ${settingsHtml(v)}
     <details class="more-set" ${S.moreSet ? 'open' : ''}><summary>More settings</summary>
@@ -1958,6 +1986,8 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  tv: () => tvMode(!document.documentElement.classList.contains('tv')),
+  'tv-off': () => tvMode(false),
   // Dedicate your song to someone at the table: they get a 💐 when the table accepts it.
   dedicate: () => {
     const v = S.table; if (!v) return;

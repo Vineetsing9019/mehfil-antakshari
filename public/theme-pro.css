@@ -650,3 +650,25 @@ body.myturn .sur canvas { height: 32px; }
 .az .chip.tough { position: relative; }
 .az .chip.tough::after { content: "+5"; position: absolute; top: 2px; right: 4px; font-size: 9px; font-weight: 700; color: var(--accent); }
 .az-note { font-size: var(--fs-s); margin: 0 0 8px; }
+
+/* TV mode: a big stage for a TV or laptop; phones are the remotes (5 Dec) */
+html.tv header.top, html.tv .t-top, html.tv #t-action, html.tv .dock, html.tv .reacttray, html.tv .vids { display: none !important; }
+html.tv .wrap { max-width: none !important; padding: 0 !important; }
+html.tv #screen-table { max-width: none !important; padding: 8vh 2vw 0 !important; }
+html.tv #t-stage { max-width: 100vh; margin: 0 auto; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+html.tv .stage { width: min(74vh, 100%) !important; margin-bottom: 6vh !important; }
+html.tv .letter { font-size: 15vh !important; }
+html.tv .letterlabel, html.tv .center .secs { font-size: 2.4vh !important; }
+html.tv .tough { font-size: 1.8vh; }
+html.tv .seat .av { width: 9vh !important; height: 9vh !important; font-size: 4vh !important; }
+html.tv .seat .nm, html.tv .seat .meta { font-size: 2vh !important; }
+html.tv .seat .hearts { font-size: 1.8vh !important; }
+html.tv .lyric, html.tv .lastsong, html.tv .upnext { font-size: 2.4vh !important; justify-content: center; text-align: center; }
+html.tv .verify { font-size: 2.2vh; }
+html.tv .sur { max-width: 60vh; }
+.tvbar { position: fixed; right: 2vw; bottom: 3vh; z-index: 60; display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
+.tvbar img { background: #fff; border-radius: 10px; padding: 4px; }
+.tvbar div { display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
+.tvbar small { color: var(--muted); font-size: 12px; }
+.tvbar span b { letter-spacing: .12em; font-size: 20px; }
+html:not(.tv) .tvbar { display: none; }
