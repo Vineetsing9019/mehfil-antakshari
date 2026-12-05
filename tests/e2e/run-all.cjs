@@ -3,7 +3,7 @@
 // not only a suite that crashes.
 const { execFileSync } = require('child_process');
 const path = require('path');
-const files = ["1-screens.cjs","2-table-features.cjs","3-more-features.cjs","5-result-card.cjs","6-video-call.cjs","7-find-a-friend.cjs","8-slow-connection.cjs","9-new-version.cjs","10-age-check.cjs","11-party-mode.cjs","12-unique-features.cjs","13-easy-play.cjs"];
+const files = ["1-screens.cjs","2-table-features.cjs","3-more-features.cjs","5-result-card.cjs","6-video-call.cjs","7-find-a-friend.cjs","8-slow-connection.cjs","9-new-version.cjs","10-age-check.cjs","11-party-mode.cjs","12-unique-features.cjs","13-easy-play.cjs","14-stage-layout.cjs"];
 let failures = 0;
 for (const f of files) {
   console.log('\n== ' + f);

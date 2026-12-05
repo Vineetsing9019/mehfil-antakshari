@@ -851,11 +851,10 @@ function renderStage() {
   } else if (v.state === 'playing') {
     const dv = v.settings.lang !== 'en' && v.deva;
     center = `<div><div class="letterlabel">Start with</div>
-      <div class="letter${S.shownLetter !== v.letter ? ' new' : ''}">${esc(dv ? v.deva : v.letter)}</div><div class="secs">${esc(dv ? v.letter : (v.deva || ''))}</div>
+      <div class="lrow"><div class="eq" id="eq" aria-hidden="true">${'<i></i>'.repeat(16)}</div><div class="letter${S.shownLetter !== v.letter ? ' new' : ''}">${esc(dv ? v.deva : v.letter)}</div>${(dv ? v.letter : v.deva) ? `<div class="deva">${esc(dv ? v.letter : v.deva)}</div>` : ''}</div>
       ${v.tough ? '<div class="tough">💪 Tough letter · +5</div>' : ''}
       <div class="secs" id="secs"></div>
-      <div class="eq" id="eq">${'<i></i>'.repeat(16)}</div>
-      <div class="secs">${v.turn === S.token ? 'Your turn' : esc(turnName(v).split(' ')[0]) + ' is singing'}</div>
+      <div class="secs who">${v.turn === S.token ? 'Your turn' : esc(turnName(v).split(' ')[0]) + ' is singing'}</div>
       <div class="clapbar"><i style="width:${Math.min(100, v.claps * 12)}%"></i></div></div>`;
   } else {
     const winner = v.winnerTeam ? (v.winnerTeam === 'tie' ? 'A tie!' : `Team ${v.winnerTeam} wins`) : `${v.members.find(m => m.token === v.winnerToken)?.name || 'Someone'} wins`;
@@ -962,7 +961,7 @@ function animateEq(v) {
   const t = performance.now() / 1000;
   bars.forEach((b, i) => {
     const x = botSinging ? Math.abs(Math.sin(t * 6 + i * .7) * Math.sin(t * 2.3 + i * .3)) * .9 : an ? an._buf[i + 1] / 255 : 0;
-    b.style.height = (4 + x * 26) + 'px';
+    b.style.height = (x * 30) + 'px'; // nothing shows behind the letter while nobody sings
   });
 }
 

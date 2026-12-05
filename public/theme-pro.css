@@ -462,8 +462,8 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
 body.myturn .stage { width: min(270px, 72%); }
 body.myturn .seat { width: 70px; }
 body.myturn .seat .av { width: 40px; height: 40px; font-size: 18px; }
-body.myturn .center .eq, body.myturn .upnext { display: none; }
-body.myturn .letter { font-size: 54px !important; }
+body.myturn .upnext { display: none; }
+body.myturn .letter { font-size: clamp(40px, 11.5vw, 50px) !important; }
 body.myturn .yourturn { margin-top: 6px; }
 
 /* Phones: every pop-up is a bottom sheet with a drag handle (like Instagram); results and Edit profile open full height. */
@@ -688,3 +688,18 @@ html:not(.tv) .tvbar { display: none; }
 .story small .aib { font-size: 9px; }
 @media (prefers-color-scheme: dark) { .aib { color: #0f1220 !important; } }
 .intro-track:focus-visible { outline: 3px solid rgba(60, 79, 214, .45); outline-offset: 2px; border-radius: 18px; }
+
+/* The middle of the stage fits inside the ring (5 Dec): the letter has its other script beside it, the sound bars move
+   softly behind the letter, and the stage leaves room above it for the top singer. On your turn the card below already
+   says "Your turn", so the middle shows only the letter and the time. */
+.center .lrow { position: relative; display: flex; align-items: baseline; justify-content: center; gap: 6px; }
+.center .deva { font-size: 18px; font-weight: 600; line-height: 1; color: var(--muted); }
+.center .lrow .eq { position: absolute; left: 50%; top: 50%; width: 130%; height: 60px; margin: 0; transform: translate(-50%, -50%) scaleY(1.7); align-items: center; opacity: .2; z-index: -1; pointer-events: none; }
+.center .lrow .eq i { width: 5px; }
+body.myturn .center .lrow .eq { gap: 2px; }
+body.myturn .center .lrow .eq i { width: 3px; }
+.center .clapbar { width: 46%; margin-top: 6px; }
+#t-stage .stage { margin-top: 20px; }
+body.myturn #t-stage .stage { margin-top: 26px; }
+body.myturn .center .letterlabel, body.myturn .center .who { display: none; }
+html.tv .center .deva { font-size: 4vh; }
