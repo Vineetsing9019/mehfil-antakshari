@@ -16,7 +16,7 @@ const dice = seed => {
   const ini = ((words[0]?.[0] || 'M') + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase();
   const h = [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="${AV_COLORS[h % AV_COLORS.length]}"/>`
-    + `<text x="50" y="50" dy=".36em" text-anchor="middle" font-family="Poppins,Segoe UI,Arial,sans-serif" font-size="40" font-weight="600" fill="#fff">${esc(ini)}</text></svg>`;
+    + `<text x="50" y="50" dy=".36em" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif" font-size="40" font-weight="600" fill="#fff">${esc(ini)}</text></svg>`;
   return 'data:image/svg+xml,' + encodeURIComponent(svg);
 };
 const THEMES = [['classic', 'Classic'], ['rapid', 'Rapid Fire'], ['dhun', 'Dhun round'], ['decade', 'Decade 90s'], ['actor', 'Actor round']];
@@ -1776,16 +1776,16 @@ async function resultCard(v) {
   // header: logo and name
   const logo = await loadImg('/icon-192.png');
   if (logo) g.drawImage(logo, 80, 70, 110, 110);
-  g.fillStyle = gold; g.font = '64px "Yatra One", serif'; g.textBaseline = 'middle';
+  g.fillStyle = gold; g.font = '700 64px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'; g.textBaseline = 'middle';
   g.fillText('मेहफ़िल', 215, 128);
   // winner
   const winner = v.winnerTeam ? (v.winnerTeam === 'tie' ? 'A tie!' : `Team ${v.winnerTeam} wins!`) : `${v.members.find(m => m.token === v.winnerToken)?.name || 'Someone'} wins!`;
   g.textAlign = 'center';
   g.font = '130px serif'; g.fillText('🏆', W / 2, 340);
-  g.fillStyle = '#171a23'; g.font = '700 74px Poppins, sans-serif';
+  g.fillStyle = '#171a23'; g.font = '700 74px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   g.fillText(winner.length > 22 ? winner.slice(0, 21) + '…' : winner, W / 2, 470);
   const songs = v.trail.filter(t => t.song);
-  g.fillStyle = '#5d6475'; g.font = '500 40px Poppins, sans-serif';
+  g.fillStyle = '#5d6475'; g.font = '500 40px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   g.fillText(`${songs.length} song${songs.length === 1 ? '' : 's'} sung · Antakshari`, W / 2, 545);
   // scores
   const ranked = [...v.members].sort((a, b) => b.score - a.score || (b.token === v.winnerToken) - (a.token === v.winnerToken)).slice(0, 4);
@@ -1794,18 +1794,18 @@ async function resultCard(v) {
     const y = 640 + i * 96;
     g.fillStyle = i === 0 ? '#eef0fb' : '#f5f6fa';
     g.beginPath(); g.roundRect(140, y - 40, 800, 80, 22); g.fill();
-    g.fillStyle = i === 0 ? '#3c4fd6' : '#171a23'; g.font = '600 40px Poppins, sans-serif';
+    g.fillStyle = i === 0 ? '#3c4fd6' : '#171a23'; g.font = '600 40px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
     g.fillText(`${i === 0 ? '👑' : i + 1 + '.'}  ${m.name}${m.bot ? '  (AI)' : ''}`, 175, y + 2);
     g.textAlign = 'right'; g.fillText(String(m.score), 905, y + 2); g.textAlign = 'left';
   });
   // a few songs
-  g.textAlign = 'center'; g.fillStyle = '#5d6475'; g.font = '400 34px Poppins, sans-serif';
+  g.textAlign = 'center'; g.fillStyle = '#5d6475'; g.font = '400 34px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   const songsTop = 640 + ranked.length * 96 + 50;
   songs.slice(-3).forEach((t, i) => g.fillText(`🎵 ${t.song}`, W / 2, songsTop + i * 52));
   // footer
-  g.fillStyle = gold; g.font = '600 38px Poppins, sans-serif';
+  g.fillStyle = gold; g.font = '600 38px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   g.fillText('Play with me on Mehfil', W / 2, 1275);
-  g.fillStyle = '#5d6475'; g.font = '400 30px Poppins, sans-serif';
+  g.fillStyle = '#5d6475'; g.font = '400 30px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
   g.fillText(location.host, W / 2, 1318);
   return new Promise(res => c.toBlob(res, 'image/jpeg', 0.9));
 }

@@ -447,3 +447,8 @@ html.big .wrap, html.big .top, html.big .dock, html.big .sheet, html.big .sheet-
 
 /* Vote card: white with a hairline, like every other card (it was dark purple). */
 .verify { background: var(--panel) !important; border: 1px solid var(--line) !important; box-shadow: 0 10px 30px rgba(16, 24, 40, .16) !important; color: var(--text); }
+
+/* The phone's own font (San Francisco on iPhone, Roboto on Android, Segoe on Windows): nothing to download. */
+:root { --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", "Helvetica Neue", Arial, sans-serif; }
+body, body button, body input, body textarea, body select, .hero, .brand .hi, .boot-logo, .letter { font-family: var(--font) !important; }
+body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; letter-spacing: -0.005em; }
