@@ -1,0 +1,80 @@
+// End-to-end check in a real browser (headless Chrome, phone size). Start the server first (npm start), then run:
+//   node tests/e2e/12-unique-features.cjs      (or npm run e2e for all of them)
+// Two people at one table. Instant replay: the listener can hear the singer's turn again on the vote card, and it
+// is gone once the vote is over.
+// Settings: URL (default http://localhost:5090), CHROME (path to Chrome).
+const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const URL = process.env.URL || 'http://localhost:5090';
+const puppeteer = require('./quiet.cjs');
+const OUT = __dirname + '/out/';
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`);
+
+(async () => {
+  const browser = await puppeteer.launch({ executablePath: CHROME, headless: true,
+    args: ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
+  const errors = [];
+  const make = async name => {
+    const ctx = await browser.createBrowserContext();
+    const page = await ctx.newPage();
+    await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+    page.on('pageerror', e => errors.push(`${name}: ${e.message}`));
+    page.on('dialog', d => d.dismiss());
+    return page;
+  };
+  const signUp = async (p, name, path = '/') => {
+    await p.goto(URL + path, { waitUntil: 'networkidle0' });
+    await p.waitForSelector('#screen-join:not([hidden])');
+    await p.type('#form-join [data-f=name]', name);
+    await p.keyboard.press('Enter');
+  };
+  const myTurn = p => p.evaluate(() => document.body.classList.contains('myturn'));
+  // The singer sings for a moment, then types a song on the letter and presses Done.
+  const sing = async (p, words = 'tera pyaar') => {
+    await wait(2500);
+    const L = await p.$eval('#in-song', e => e.placeholder.trim().slice(-1));
+    await p.type('#in-song', L + 'ana ' + words);
+    await p.$eval('[data-act=song-done]', e => e.click());
+    await wait(300);
+    if (await p.$('#modal-root [data-act=fix-keep]')) await p.$eval('#modal-root [data-act=fix-keep]', e => e.click());
+    return L;
+  };
+
+  try {
+    const H = await make('H');
+    await signUp(H, 'Harsh Vora');
+    await H.waitForSelector('#screen-lobby:not([hidden])');
+    await H.$eval('[data-act=start-game]', e => e.click());
+    await H.waitForSelector('#screen-table:not([hidden])');
+    await wait(600);
+    const code = await H.$eval('#t-code', e => e.textContent.trim());
+    const G = await make('G');
+    await signUp(G, 'Gita Rao', `/?t=${code}`);
+    await G.waitForSelector('#screen-table:not([hidden])');
+    await wait(2500); // voices connect
+    await H.$eval('#t-start', e => e.click());
+    await wait(3200); // the 3-2-1
+    let singer = (await myTurn(H)) ? H : (await myTurn(G)) ? G : null;
+    check('a turn starts', !!singer);
+    const listener = singer === H ? G : H;
+
+    // Instant replay
+    await sing(singer);
+    const btn = await listener.waitForSelector('.verify [data-act=replay]', { timeout: 8000 }).then(() => true).catch(() => false);
+    check('the listener gets "Replay their turn" on the vote card', btn);
+    if (btn) {
+      await listener.$eval('.verify [data-act=replay]', e => e.click());
+      await wait(500);
+      const label = await listener.$eval('.verify [data-act=replay]', e => e.textContent).catch(() => '');
+      check('tapping it plays the turn (the button becomes Stop)', label.includes('Stop'), label);
+      await listener.screenshot({ path: OUT + '40-replay.png' });
+    }
+    await listener.$eval('[data-act=vote][data-arg=up]', e => e.click()).catch(() => {});
+    await wait(800);
+    check('after the vote the replay is gone', !(await listener.$('[data-act=replay]')));
+  } catch (e) {
+    console.log('FAIL  walk: ' + (e && e.message));
+  }
+  check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+  await browser.close();
+})();

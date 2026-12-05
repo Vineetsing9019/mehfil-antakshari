@@ -615,3 +615,6 @@ body.partying { overflow: hidden; }
 .sur-t small { font-size: 11px; color: var(--muted); white-space: nowrap; }
 body.myturn .sur { margin-top: 4px; padding: 4px 10px; }
 body.myturn .sur canvas { height: 32px; }
+
+/* Instant replay on the vote card (5 Dec) */
+.verify .replay { display: block; margin: 2px auto 0; }

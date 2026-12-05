@@ -458,6 +458,7 @@ function leaveLocal() {
   if (S.updateReady) { location.reload(); return; } // a newer Mehfil is waiting
   S.table = null;
   S.lastCode = null;
+  replayDrop();
   closeAllPeers();
   if (S.camOn) camOff(false);
   syncVideos();
@@ -764,6 +765,7 @@ function renderTable() {
   }
   // Your turn: a smaller stage, so the letter, time, song box and Done fit one phone screen.
   document.body.classList.toggle('myturn', v.type === 'game' && v.state === 'playing' && v.turn === S.token && !v.verifying);
+  replayWatch(v);
   renderStage();
   renderAction();
   renderSheet();
@@ -826,6 +828,7 @@ function renderStage() {
       <p>${voteQuestion(v)} Next letter: <b>${esc(v.verifying.next)}</b></p>
       ${v.verifying.canVote && !v.verifying.myVote ? `<div class="row"><button class="btn btn-line btn-sm" data-act="vote" data-arg="up">👍 Yes</button><button class="btn btn-line btn-sm" data-act="vote" data-arg="down">👎 No</button></div>` : `<p class="muted">${v.verifying.canVote ? 'Thanks, your vote is in' : 'Waiting for the table to vote…'}</p>`}
       ${v.verifying.canVote && !v.verifying.myVote ? '<p class="muted swipehint">or swipe → 👍 · ← 👎</p>' : ''}
+      ${replayBtn(v)}
       <div class="counts">👍 ${v.verifying.up} · 👎 ${v.verifying.down}</div></div>` : '';
   let center;
   if (v.type === 'jam') {
@@ -1452,6 +1455,44 @@ function drawSur(box) {
   box.querySelector('small').textContent = sr.sub;
   box.classList.toggle('tune', !!sr.inTune && sr.hist[sr.hist.length - 1] != null);
 }
+/* ---------- Instant replay: hear the singer's turn again before you vote ---------- */
+// The sound stays on this phone, only until the vote ends. It is never uploaded or saved.
+function replayWatch(v) {
+  const key = v.type === 'game' && v.state === 'playing' ? v.turn + ':' + v.trail.length : null;
+  if (S.rec && S.rec.key !== key) replayDrop();
+  if (!key || typeof MediaRecorder !== 'function' || v.turn === S.token) return;
+  const singer = v.members.find(m => m.token === v.turn);
+  if (!singer || singer.bot) return;
+  if (!S.rec && !v.verifying) {
+    const tracks = S.peers.get(v.turn)?.stream?.getAudioTracks() || [];
+    if (!tracks.length) return;
+    try {
+      const mr = new MediaRecorder(new MediaStream(tracks), { audioBitsPerSecond: 32000 });
+      const rec = S.rec = { key, mr, chunks: [], url: null, audio: null };
+      mr.ondataavailable = e => { if (e.data && e.data.size) rec.chunks.push(e.data); };
+      mr.onstop = () => {
+        if (S.rec !== rec || !rec.chunks.length) return;
+        rec.url = URL.createObjectURL(new Blob(rec.chunks, { type: mr.mimeType || 'audio/webm' }));
+        if (S.table) renderStage();
+      };
+      mr.start(1000);
+    } catch { S.rec = { key, failed: true }; }
+    return;
+  }
+  if (S.rec?.mr && v.verifying && S.rec.mr.state === 'recording') { try { S.rec.mr.stop(); } catch { /* already stopped */ } }
+}
+function replayDrop() {
+  const r = S.rec; S.rec = null;
+  if (!r) return;
+  try { if (r.mr && r.mr.state !== 'inactive') { r.mr.onstop = null; r.mr.stop(); } } catch { /* already stopped */ }
+  if (r.audio) { r.audio.pause(); r.audio.removeAttribute('src'); }
+  if (r.url) URL.revokeObjectURL(r.url);
+}
+function replayBtn(v) {
+  const r = S.rec;
+  if (!r?.url || r.key !== v.turn + ':' + v.trail.length) return '';
+  return `<button class="btn btn-text btn-sm replay" data-act="replay">${r.audio && !r.audio.paused ? '⏸ Stop' : '▶ Replay their turn'}</button>`;
+}
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');
@@ -1894,6 +1935,14 @@ const ACT = {
   },
   'skip-bot': () => send('turn:skipbot'),
   intro: arg => { S.introTouched = true; introGo(Number(arg)); },
+  replay: () => {
+    const r = S.rec; if (!r?.url) return;
+    if (r.audio && !r.audio.paused) { r.audio.pause(); renderStage(); return; }
+    r.audio = r.audio || new Audio(r.url);
+    r.audio.onended = () => { if (S.table) renderStage(); };
+    r.audio.currentTime = 0;
+    r.audio.play().then(() => renderStage()).catch(() => toast('Could not play it on this phone'));
+  },
   'sur-pref': () => { store.set('ak-sur', store.get('ak-sur') === 'off' ? 'on' : 'off'); S.surOn = false; S.sur = null; if (S.table) renderStage(); },
   // Party mode: one phone passed around, no internet.
   'party-close': () => {
@@ -2097,7 +2146,7 @@ const ACT = {
     modal(`<h3>Thanks for telling us</h3><p>We'll look into it. Reports are private: they won't know it was you.</p>
       <div class="row"><button class="btn btn-primary" data-act="close">Done</button><button class="btn btn-line" data-act="block-yes" data-arg="${esc(tok)}">Also block</button></div>`);
   },
-  privacy: () => modal(`<h3>Privacy</h3><p>Mehfil stores your name, username, city, bio, photos, singing stats and reports. Others can see your name, username, city, bio, photos and stats. Use "Delete my profile" on your profile to remove them.</p><div class="row"><button class="btn btn-primary" data-act="close">OK</button></div>`),
+  privacy: () => modal(`<h3>Privacy</h3><p>Mehfil stores your name, username, city, bio, photos, singing stats and reports. Others can see your name, username, city, bio, photos and stats. Use "Delete my profile" on your profile to remove them.</p><p>Instant replay: while someone sings at your table, your phone keeps the sound of their turn only until the table has voted, so you can hear it again before you vote. The Sur meter also works only on your phone. Neither is uploaded or saved.</p><div class="row"><button class="btn btn-primary" data-act="close">OK</button></div>`),
   'invite-yes': arg => { send('invite:respond', { fromToken: arg, accept: true }); S.invites.shift(); closeModal(); if (S.invites.length) renderInvite(); },
   'invite-no': arg => { send('invite:respond', { fromToken: arg, accept: false }); S.invites.shift(); closeModal(); if (S.invites.length) renderInvite(); },
   leave: () => {
