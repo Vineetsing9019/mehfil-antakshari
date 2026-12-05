@@ -994,6 +994,7 @@ function renderAction() {
     const listener = myMember(v)?.role === 'listener';
     const botSinging = v.members.find(m => m.token === v.turn)?.bot;
     box.innerHTML = `<div class="act-title">${listener ? 'Listening 🎧 · you sing next round' : 'Listen and cheer 👏'}</div>
+      <p class="muted dbltip">Double-tap the stage to clap</p>
       ${v.practice ? '<p class="tip">🎓 Practice tip: when a song shows up for the vote, tap 👍 if it is right. Your turn comes next.</p>' : ''}
       ${botSinging && v.isHost ? '<button class="btn btn-line btn-sm" data-act="skip-bot">Skip ⏭</button>' : ''}`;
     return;
@@ -1116,6 +1117,18 @@ window.visualViewport?.addEventListener('resize', () => {
     else el.style.transform = '';
   }, { passive: true });
 })();
+// Double-tap the stage to clap (like a double-tap like): a big 👏 where you tapped, counted for the singer.
+document.addEventListener('dblclick', e => {
+  const st = e.target.closest?.('#stage');
+  if (!st || !S.table || S.table.state !== 'playing' || e.target.closest('button, input, .verify')) return;
+  e.preventDefault();
+  send('react', { emoji: '👏' });
+  const r = st.getBoundingClientRect(), b = document.createElement('span');
+  b.className = 'bigclap'; b.textContent = '👏';
+  b.style.left = (e.clientX - r.left) + 'px'; b.style.top = (e.clientY - r.top) + 'px';
+  st.appendChild(b); setTimeout(() => b.remove(), 900);
+  if (S.sfx) navigator.vibrate?.(12);
+});
 function clearUndo() { clearTimeout(S.undo); S.undo = null; $$('.undobar').forEach(b => b.remove()); }
 function nextLetterClient(word) {
   const w = String(word).toLowerCase().replace(/[^a-z]/g, '');
