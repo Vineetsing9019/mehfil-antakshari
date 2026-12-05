@@ -30,6 +30,18 @@ Fixes:
 - Screens now change at once when Mehfil is in a background tab.
 - Party mode results show on the pass screen instead of pop-ups over the next name.
 
+Polished and measured (the same evening):
+
+- **The stage never overlaps.** A new check measures it on 390 and 360 px phones, on your turn and others': it found 25 overlaps (the top singer over "Start with", text on the ring's line) and now finds none. The letter's other script sits beside it, the sound bars move softly behind it, and on your turn the middle shows just the letter and the time.
+- **Edit profile like Instagram**: Cancel · Edit profile · Save stay at the top while you scroll.
+- **Points count up** on a singer's seat instead of jumping.
+- **A thin green ring** around whoever is making sound, like a video call.
+- **Faster and smoother on slow phones** (Lighthouse performance 93 → 98): the first screen shows about 30% sooner, the logo is 3 KB instead of 16 KB, and a game runs without hitches on a phone 6× slower than a laptop. On slow 3G a first visit is ready in under 4 s; later visits open in under half a second.
+- **Accessibility**: a scan of every screen in light and dark finds 0 problems (it found 5): the welcome cards work by keyboard, buttons say what they show, the AI badge and small button text are readable in dark mode, and each screen has a heading for screen readers.
+- **iPhone**: tall sheets fit the part of the screen you can see, even with Safari's address bar showing.
+- **When the connection drops** mid-game, Mehfil says "Reconnecting… your seat is kept" and comes back by itself to the same game, seat, points and hearts (a new test cuts the connection for 8 seconds to prove it).
+- **If something ever breaks**, one calm note offers Reload, and the server log gets what broke (never who), so it can be fixed.
+
 ## 3 December 2026
 
 20 changes to make Mehfil easier:

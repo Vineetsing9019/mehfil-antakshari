@@ -58,6 +58,17 @@ the first screen is ready in **about 0.8 s on a first visit and 0.4 s on later v
   from the last saved copy, without waiting for the server.
 - A service worker keeps a copy of the app, so it opens instantly next time and still opens with no internet.
 
+On **slow 3G** (400 kbps, 0.4 s round trips) with the same slow processor, a first visit is ready in about 3.7 s
+(100 KB in all) and later visits in about 0.4 s. On a processor **6x slower** than a laptop, a game runs at about
+50 frames a second with no long tasks. What made the difference (5 Dec, measured with a CPU profile and Lighthouse):
+
+- Nothing forces a layout at start: a hidden decoration that measured the screen (86 ms on a phone) is gone, and the
+  demo card on the first screen animates with the Web Animations API instead of the "remove class, read offsetWidth,
+  add class" trick (171 ms → 8 ms of main-thread time).
+- The game loop runs every frame, so it writes the timer, the rings and the voice levels only when they change, and
+  the sound bars move with `transform` (no layout).
+- The logo is a 3 KB WebP (16 KB PNG before), with the PNG kept for old phones.
+
 ## 5. Safety
 
 - **16+ only.** Every time Mehfil opens it asks "Are you 16 or older?" before anything else. The live connection to the
@@ -71,13 +82,17 @@ the first screen is ready in **about 0.8 s on a first visit and 0.4 s on later v
 
 ## 6. How it is tested
 
-- **Server checks** (`npm test`, 79 checks): the test starts its own server on a spare port with throwaway data,
-  connects several fake players and plays real flows: joining by link, votes, lives, AI singers, skip,
-  invites during a game, link-only tables, the bad-word filter, badges, the daily challenge, the QR code.
-- **Browser checks** (`npm run e2e`, 121 checks): headless Chrome at phone size, with a fake microphone.
+- **Server checks** (`npm test`, 112 checks plus 13 design checks): the test starts its own server on a spare port
+  with throwaway data, connects several fake players and plays real flows: joining by link, votes, lives, AI singers,
+  skip, invites during a game, link-only tables, the bad-word filter, badges, the daily challenge, the QR code.
+- **Browser checks** (`npm run e2e`, 229 checks in 14 suites): headless Chrome at phone size, with a fake microphone.
   They check what a person sees: each screen fits the phone, there is exactly one main button per screen,
   nothing scrolls sideways, the karaoke line lights up, leaving stops the AI singer's voice, sharing makes a picture,
-  and there are no page errors.
+  nothing on the stage overlaps (measured on two phone sizes), the game survives a cut connection, and there are no
+  page errors.
+- **Audits** (5 Dec): Lighthouse on a simulated mid-range phone: performance 93 → **98** after the speed fixes
+  (blocking time 290 → 150 ms, ready at 1.8 s instead of 2.2 s); accessibility, best practices and SEO 100.
+  An axe accessibility scan of every screen in light and dark found 5 problems; it now finds 0.
 
 ## 7. Real problems found and fixed
 
@@ -96,6 +111,11 @@ the first screen is ready in **about 0.8 s on a first visit and 0.4 s on later v
 | After a deploy, people still saw the old version | To open instantly, the app shows its saved copy first and fetches the new one in the background | The background fetch compares version tags (ETag); if the page or app script changed, the app refreshes itself on home, or after you leave a table. A test simulates a deploy and checks it refreshes once, with no loop |
 | Link-only table codes were visible to everyone | The home screen sent each person's table code to all players | Codes are only sent for open tables; a server check makes sure of it |
 | Page error on fast screen changes | A second screen change cancels the first cross-fade | Cancelled fades are ignored; the screen still changes |
+| The 3-2-1 at the start of a game never showed | It waited for an empty trail, but a new game's trail already holds its "Game on!" line | It waits for a trail with no songs in it |
+| The top singer covered "Start with", and text sat on the ring's line | The middle of the stage was as tall as the ring, and on your turn the stage shrank but the seats did not | A check measures every seat and line against the ring and the card (25 overlaps → 0): the other script sits beside the letter, the sound bars move behind it, the stage leaves room above it. Test 14 keeps it that way |
+| A dropped connection could not be tested | Chrome's offline switch keeps an open WebSocket alive | Test 15 runs a small relay between the browser and the server and cuts every connection for 8 s, like a phone losing signal |
+| Edit profile's Save could sit under Safari's address bar | On iPhones `vh` counts the address bar as hidden, so a tall sheet anchored at the bottom started above the visible screen | `dvh` (the height you can see), with `vh` kept for older browsers |
+| The voice-level ring had silently disappeared | The professional theme switched off box-shadows, the ring's only drawing, while the code still measured every voice every frame | A thin ring drawn with opacity, written only when the level changes |
 
 ## 8. What's next
 

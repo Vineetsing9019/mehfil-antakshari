@@ -10,29 +10,52 @@ own songs, lyrics lighting up line by line.
 <table>
   <tr>
     <td><img src="docs/screenshots/1-first-visit.png" width="210" alt="First visit: just your name"></td>
-    <td><img src="docs/screenshots/2-home.png" width="210" alt="Home: Play now"></td>
-    <td><img src="docs/screenshots/3-your-turn.png" width="210" alt="Your turn"></td>
-    <td><img src="docs/screenshots/5-ai-singer.png" width="210" alt="An AI singer sings, karaoke style"></td>
+    <td><img src="docs/screenshots/2-home.png" width="210" alt="Home: Play now, and a tab bar"></td>
+    <td><img src="docs/screenshots/3-your-turn.png" width="210" alt="Your turn: the letter, the time and the song box"></td>
   </tr>
   <tr>
     <td align="center">First visit: just a name</td>
     <td align="center">Home: one big Play now</td>
     <td align="center">Your turn</td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/5-ai-singer.png" width="210" alt="An AI singer sings, karaoke style"></td>
+    <td><img src="docs/screenshots/8-party-mode.png" width="210" alt="Party mode: one phone passed around"></td>
+    <td><img src="docs/screenshots/9-profile.png" width="210" alt="Profile like Instagram"></td>
+  </tr>
+  <tr>
     <td align="center">AI singer, karaoke lyrics</td>
+    <td align="center">Party mode: no internet</td>
+    <td align="center">Profile like Instagram</td>
   </tr>
 </table>
 
 ## What it does
 
-- **Play in seconds.** First visit asks only for a name. Play now starts a game with AI singers at once.
+- **Play in seconds.** First visit asks only for a name. Play now starts a game with AI singers at once; Practice gives you one easy AI singer and tips on screen.
 - **Find a friend.** Search a name on home, then invite them or join their open table.
-- **Play with friends.** Share a table link on WhatsApp (or a QR code in the same room). Everyone talks like a call, and anyone can turn on video (WebRTC).
-- **Fair and fun.** The table votes on every song. Lives, points, a fast-answer bonus, hints, teams, themes (90s, actor, tune), Hindi and Marathi letters.
+- **Play with friends.** Share a table link on WhatsApp (or a QR code in the same room). Everyone talks like a call, and anyone can turn on video (WebRTC). A thin green ring shows who is making sound.
+- **Fair and fun.** The table votes on every song. Lives, points, a fast-answer bonus, tough letters (F, I, Q, U, V, X) worth 5 more, hints, teams, themes (90s, actor, tune), Hindi and Marathi letters.
 - **AI singers.** 20 AI singers play with you and show their songs on screen (101 original songs, verse and chorus), clearly marked AI. Easy, Normal or Hard. They do not sing out loud.
-- **Your turn is easy.** Type or say the song name; the next letter is worked out for you, or pick any letter A to Z.
-- **Rewards.** Points pop-ups, badges, a daily challenge letter, day streaks, a weekly leaderboard and a shareable result picture.
+- **Your turn is easy.** Type or say the song name; the next letter is worked out for you, or pick any letter A to Z. Everything else waits under ⋯ More.
+
+Things no other singing app does:
+
+- **Party mode, no internet.** One phone passed around the room: names, a turn timer, hearts, and the next letter worked out for you.
+- **Sur meter.** The note being sung shows live as Sa Re Ga, with how much of it was in tune. It is worked out on the phone; nothing is sent.
+- **Instant replay.** Hear the singer's turn again before you vote. The sound stays on your phone only until the vote ends.
+- **Dedicate a song** to someone at the table; they get a 💐 when the table accepts it.
+- **Song chain.** Game over shows every letter and the song that carried it to the next; the share picture shows the chain too.
+- **TV mode.** A big stage for a TV or laptop with the QR code in the corner; everyone sings from their own phone.
+- **The traditional opener**, "Baithe baithe kya karein… leke prabhu ka naam!", over the 3-2-1.
+
+And:
+
+- **Rewards.** Points that count up, badges, a daily challenge letter, day streaks, a weekly leaderboard and a shareable result picture.
 - **Safe by default.** For ages 16 and up (asked every time the app opens), link-only tables, mute one person, block and report, and a bad-word filter that leaves real names alone.
-- **Fast and installable.** First screen in under a second on 4G, opens from a saved copy, works offline, installs like an app.
+- **Fast, smooth and installable.** First screen in under a second on 4G and under 4 seconds on slow 3G; later visits open from a saved copy in half a second, even offline. Smooth on a phone 6× slower than a laptop, and installs like an app.
+- **Accessible.** An axe scan of every screen, in light and dark, finds no problems: keyboard, screen readers and readable contrast.
+- **Keeps going.** If the connection drops mid-game, Mehfil reconnects by itself to the same game, seat, points and hearts. If something ever breaks, one calm note offers Reload.
 
 What changed and when: [CHANGELOG.md](CHANGELOG.md). How it works inside, and the hard problems solved: [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md).
 
@@ -42,9 +65,9 @@ What changed and when: [CHANGELOG.md](CHANGELOG.md). How it works inside, and th
 |------|------|
 | Server | Node.js, Express, Socket.IO (real-time game state), compression, qrcode |
 | Voice and video | WebRTC peer-to-peer audio and video between players, STUN/TURN for mobile data |
-| Browser app | Plain JavaScript, HTML and CSS (no framework), Web Audio, Web Speech ("say the song" with your mic), Canvas (result picture), View Transitions |
+| Browser app | Plain JavaScript, HTML and CSS (no framework), Web Audio (pitch detection for the Sur meter), MediaRecorder (instant replay), Web Speech ("say the song" with your mic), Canvas (result picture), View Transitions, Web Animations |
 | App features | Service worker (instant reopen and offline), web app manifest (install on phones) |
-| Tests | 94 server acceptance checks and 8 design checks (`npm test`), 163 end-to-end checks in headless Chrome with Puppeteer (`npm run e2e`), including a two-person video call |
+| Tests | 112 server acceptance checks and 13 design checks (`npm test`), 229 end-to-end checks in headless Chrome with Puppeteer (`npm run e2e`), including a two-person video call, a connection cut mid-game and a check that nothing on the stage overlaps |
 
 ```mermaid
 flowchart LR
@@ -60,7 +83,7 @@ flowchart LR
 ```bash
 npm install
 npm start          # http://localhost:5090 (and https on your Wi-Fi address, port 5443, for phones)
-npm test           # 94 server checks + 8 design checks
+npm test           # 112 server checks + 13 design checks
 npm run e2e        # end-to-end checks in headless Chrome (start the server first)
 ```
 
