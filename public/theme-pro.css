@@ -466,3 +466,13 @@ body.myturn .seat .av { width: 40px; height: 40px; font-size: 18px; }
 body.myturn .center .eq, body.myturn .upnext { display: none; }
 body.myturn .letter { font-size: 54px !important; }
 body.myturn .yourturn { margin-top: 6px; }
+
+/* Phones: every pop-up is a bottom sheet with a drag handle (like Instagram); results and Edit profile open full height. */
+@media (max-width: 640px) {
+  .scrim { place-items: end center !important; padding: 0 !important; }
+  .sheet { width: 100% !important; max-width: 100% !important; border-radius: 22px 22px 0 0 !important; border-bottom: 0 !important;
+    max-height: 92vh; padding-bottom: calc(22px + env(safe-area-inset-bottom)) !important; animation: slideup .3s cubic-bezier(.2, .8, .2, 1); }
+  .sheet.full { min-height: 88vh; max-height: 96vh; }
+  .sheet::before, .sheet-panel::before { content: ""; display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: -10px auto 14px; }
+}
+@media (min-width: 641px) { .sheet.full { max-height: 92vh; } }

@@ -202,10 +202,10 @@ function toast(msg) {
   $('#toasts').appendChild(t);
   setTimeout(() => t.remove(), 3400);
 }
-function modal(html, { dismiss = true } = {}) {
+function modal(html, { dismiss = true, full = false } = {}) {
   S.modalDismiss = dismiss;
   S.modalReturn = S.modalReturn || document.activeElement;
-  $('#modal-root').innerHTML = `<div class="scrim" data-scrim><div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>`;
+  $('#modal-root').innerHTML = `<div class="scrim" data-scrim><div class="sheet${full ? ' full' : ''}" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>`;
   // 29. Focus moves into the pop-up (to its title area), so screen readers and keyboards start there.
   const sh = $('#modal-root .sheet'), h = sh?.querySelector('h2, h3');
   if (h) { const id = 'mt' + Date.now(); h.id = id; sh.setAttribute('aria-labelledby', id); }
@@ -598,7 +598,7 @@ async function openEditProfile() {
   const draft = { name: me.name, handle: me.handle, city: me.city, bio: me.bio === 'Singing on Antakshari 🎶' ? '' : me.bio,
     defaultSeed: me.defaultSeed, photo: me.photo ? await urlToDataUrl(me.photo) : null, photoChanged: false,
     posts: (await Promise.all((me.posts || []).map(urlToDataUrl))).filter(Boolean), postsChanged: false };
-  modal(`<h3>Edit profile</h3><div id="form-edit"></div>`, { dismiss: false });
+  modal(`<h3>Edit profile</h3><div id="form-edit"></div>`, { dismiss: false, full: true });
   renderProfileForm('#form-edit', { mode: 'edit', draft });
 }
 function renderProfileForm(sel, opts) {
@@ -1270,7 +1270,7 @@ function showOver() {
     <div class="row">${v.isHost ? '<button class="btn btn-primary" data-act="start">Play again</button>' : '<button class="btn btn-primary" data-act="rematch">Ask for a rematch 🔁</button>'}
       <button class="btn btn-line" data-act="share-result">Share</button></div>
     <div class="row"><button class="btn btn-text btn-sm" data-act="close">Back to table</button>
-      ${S.installPrompt && store.get('ak-install') !== 'off' ? '<button class="btn btn-text btn-sm" data-act="install">📲 Add to home screen</button>' : ''}</div>`);
+      ${S.installPrompt && store.get('ak-install') !== 'off' ? '<button class="btn btn-text btn-sm" data-act="install">📲 Add to home screen</button>' : ''}</div>`, { full: true });
   confetti();
 }
 function confetti(count = 70) {
