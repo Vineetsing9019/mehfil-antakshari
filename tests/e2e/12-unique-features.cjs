@@ -87,6 +87,14 @@ const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'}  $
     await s2.$eval('#modal-root [data-act=dedic-to]', e => e.click());
     await wait(200);
     check('the singer is told who the song is for', (await s2.$eval('#toasts', e => e.innerText)).includes('💐 Your song is for'));
+    // ...and gives the next singer a tough letter (Q)
+    await s2.$eval('[data-act=turn-more]', e => e.click());
+    await wait(200);
+    await s2.$eval('#modal-root [data-act=pick-letter]', e => e.click());
+    await wait(200);
+    check('tough letters are marked +5 in the letter picker', (await s2.$$('#modal-root .az .chip.tough')).length === 6);
+    await s2.$eval('#modal-root [data-act=set-letter][data-arg=Q]', e => e.click());
+    await wait(200);
     await sing(s2, 'mera dil');
     const card = await l2.waitForSelector('.verify .dedic', { timeout: 6000 }).then(e => e.evaluate(x => x.textContent)).catch(() => '');
     check('the vote card says the song is for them', card.includes('💐 for you'), card);
@@ -95,6 +103,16 @@ const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'}  $
     await wait(900);
     check('they get a 💐 when it is accepted', (await l2.$eval('#toasts', e => e.innerText)).includes('for you'));
     check('the "Last:" line keeps the dedication', (await l2.$eval('.lastsong', e => e.textContent).catch(() => '')).includes('💐 for you'));
+
+    // Tough letter: Q is worth 5 more points
+    const tough = await l2.$eval('#t-stage .tough', e => e.textContent).catch(() => '');
+    check('a tough letter (Q) shows "Tough letter · +5" on the stage', tough.includes('+5'), tough);
+    await l2.screenshot({ path: OUT + '43-tough-letter.png' });
+    await sing(l2, 'tera pyaar');
+    await s2.waitForSelector('[data-act=vote][data-arg=up]', { timeout: 6000 });
+    await s2.$eval('[data-act=vote][data-arg=up]', e => e.click());
+    const pts = await l2.waitForSelector('#stage .points', { timeout: 4000 }).then(e => e.evaluate(x => x.textContent)).catch(() => '');
+    check('a fast song on a tough letter earns +20 and says why', pts.startsWith('+20') && pts.includes('fast') && pts.includes('tough'), pts);
   } catch (e) {
     console.log('FAIL  walk: ' + (e && e.message));
   }

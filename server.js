@@ -33,6 +33,8 @@ const THEMES = {
 };
 const TURN_OPTIONS = [20, 30, 60, 90];
 const LANGS = ['en', 'hi', 'mr'];
+// Letters very few Hindi songs start with: a song on one of them earns 5 more points.
+const TOUGH = new Set(['F', 'I', 'Q', 'U', 'V', 'X']);
 const DEVA = { A: 'अ', B: 'ब', C: 'च', D: 'द', E: 'ए', F: 'फ', G: 'ग', H: 'ह', I: 'इ', J: 'ज', K: 'क', L: 'ल', M: 'म', N: 'न', O: 'ओ', P: 'प', Q: 'क', R: 'र', S: 'स', T: 'त', U: 'उ', V: 'व', W: 'व', X: 'क्स', Y: 'य', Z: 'झ' };
 const DEFAULT_SEEDS = ['Mehfil', 'Sargam', 'Taal', 'Raag', 'Dhun', 'Geet', 'Sur', 'Lehar', 'Jhankaar', 'Tarana', 'Ghazal', 'Qawwali'];
 const MAX_POSTS = 9;
@@ -489,7 +491,7 @@ function viewFor(t, token) {
       myVote: v.votes.get(token) || null, canVote: v.eligible.has(token) } : null,
     queue: t.queue, nowPlaying: t.nowPlaying, stage: t.stage,
     winnerToken: t.winnerToken, winnerTeam: t.winnerTeam, crowdFav: t.crowdFav,
-    quickChat: QUICK_CHAT, reactions: REACTIONS, practice: !!t.practice, extraLeft: !(t.extraUsed && t.extraUsed.has(token)),
+    quickChat: QUICK_CHAT, reactions: REACTIONS, practice: !!t.practice, tough: t.state === 'playing' && TOUGH.has(t.letter), extraLeft: !(t.extraUsed && t.extraUsed.has(token)),
     titles: t.state === 'playing' && currentToken(t) === token
       ? [...librarySongsFor(t.letter, []).map(x => x.title), ...(SONGS[t.letter] || [])] : [],
   };
@@ -589,11 +591,12 @@ function submitAttempt(t, token, song, lastWord, dedic) {
   const next = nextLetter(lastWord);
   if (!next) return 'Type the last word you sang';
   const fast = t.turnEndsAt - Date.now() > turnMs(t) * 2 / 3;
+  const tough = TOUGH.has(t.letter);
   const eligible = new Set([...t.members.keys()].filter(m => m !== token && (bots.has(m) || live.has(m))));
   const secs = Math.max(1, Math.round((Date.now() - (t.turnStartedAt || Date.now())) / 1000));
   // A song can be dedicated to someone else at the table.
   dedic = typeof dedic === 'string' && dedic !== token && t.members.has(dedic) ? dedic : null;
-  t.verifying = { token, song, lastWord, next, fast, secs, dedic, votes: new Map(), eligible, ends: Date.now() + VOTE_MS };
+  t.verifying = { token, song, lastWord, next, fast, tough, secs, dedic, votes: new Map(), eligible, ends: Date.now() + VOTE_MS };
   clearTimeout(t.timer); clearTimeout(t.botTimer);
   eligible.forEach(m => { if (bots.has(m)) t.verifying.votes.set(m, 'up'); });
   if (t.verifying.votes.size === eligible.size) resolveVerify(t);
@@ -623,7 +626,7 @@ function resolveVerify(t) {
     t.trail.push({ system: true, by: v.token, text: `"${v.song}" was rejected by the table and ${personOf(v.token)?.name} lost a ❤` });
     return nextTurn(t);
   }
-  const points = 10 + (v.fast ? 5 : 0);
+  const points = 10 + (v.fast ? 5 : 0) + (v.tough ? 5 : 0);
   const singer = memberOf(t, v.token);
   singer.score += points;
   const p = people.get(v.token);
@@ -642,7 +645,7 @@ function resolveVerify(t) {
     noteBadges(v.token, before);
     botCheer(t, v.token);
   }
-  t.trail.push({ by: v.token, song: v.song, lastWord: v.lastWord, from: t.letter, next: v.next, points, deva: DEVA[v.next], secs: v.secs, dedic: v.dedic || undefined });
+  t.trail.push({ by: v.token, song: v.song, lastWord: v.lastWord, from: t.letter, next: v.next, points, deva: DEVA[v.next], secs: v.secs, dedic: v.dedic || undefined, fast: !!v.fast, tough: !!v.tough });
   if (v.dedic && isHuman(v.dedic)) emitTo(v.dedic, 'toast', `💐 ${personOf(v.token)?.name || 'Someone'} sang “${v.song}” for you`);
   t.letter = v.next;
   nextTurn(t);

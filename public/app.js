@@ -146,11 +146,12 @@ function tickSound() {
   } catch { /* no audio */ }
 }
 // 61. "+10" (or "+15 ⚡ fast") rises from the stage when your song is accepted.
-function popPoints(n) {
+function popPoints(n, t = {}) {
   const stage = $('#stage'); if (!stage) return;
   const el = document.createElement('div');
   el.className = 'points';
-  el.textContent = `+${n}${n > 10 ? ' ⚡ fast' : ''}`;
+  const tags = [(t.fast ?? n > 10) && '⚡ fast', t.tough && '💪 tough letter'].filter(Boolean);
+  el.textContent = `+${n}${tags.length ? ' ' + tags.join(' ') : ''}`;
   stage.appendChild(el);
   chime([784, 988, 1175]);
   confetti(28); // 12. a small burst for your accepted song
@@ -798,7 +799,7 @@ function renderTable() {
   // 61. My song was just accepted: show the points.
   if (S.seenTrail !== undefined && v.trail.length > S.seenTrail) {
     const last = v.trail[v.trail.length - 1];
-    if (last && last.song && last.by === S.token) popPoints(last.points);
+    if (last && last.song && last.by === S.token) popPoints(last.points, last);
   }
   S.seenTrail = v.trail.length;
   if (S.amb) S.amb.master.gain.value = v.turn ? .15 : .5;
@@ -840,6 +841,7 @@ function renderStage() {
     const dv = v.settings.lang !== 'en' && v.deva;
     center = `<div><div class="letterlabel">Start with</div>
       <div class="letter${S.shownLetter !== v.letter ? ' new' : ''}">${esc(dv ? v.deva : v.letter)}</div><div class="secs">${esc(dv ? v.letter : (v.deva || ''))}</div>
+      ${v.tough ? '<div class="tough">💪 Tough letter · +5</div>' : ''}
       <div class="secs" id="secs"></div>
       <div class="eq" id="eq">${'<i></i>'.repeat(16)}</div>
       <div class="secs">${v.turn === S.token ? 'Your turn' : esc(turnName(v).split(' ')[0]) + ' is singing'}</div>
@@ -893,7 +895,7 @@ function yourTurnPop(v) {
   document.querySelector('.ytpop')?.remove();
   const el = document.createElement('div');
   el.className = 'ytpop'; el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = `<small>Your turn</small><b>${esc(v.settings.lang !== 'en' && v.deva ? v.deva : v.letter)}</b><span>Sing a song starting with this letter</span>`;
+  el.innerHTML = `<small>Your turn</small><b>${esc(v.settings.lang !== 'en' && v.deva ? v.deva : v.letter)}</b><span>${v.tough ? 'A tough letter: 5 more points if you get it' : 'Sing a song starting with this letter'}</span>`;
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 1600);
 }
@@ -1928,7 +1930,8 @@ const ACT = {
   'all-tables': () => modal(`<h3>Open tables</h3><div class="tlist">${S.lobby.tables.map(tableCard).join('') || '<p class="muted">No open tables right now. Start one from home.</p>'}</div><div class="row"><button class="btn btn-text btn-sm" data-act="close">Close</button></div>`),
   req: arg => { send('invite', { token: arg }); S.sent.add(arg); closeModal(); if (!S.table) renderLobby(); else renderInviteList(); },
   'pick-letter': () => modal(`<h3>Next letter</h3><p>Pick the letter the next singer starts with.</p>
-    <div class="az">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => `<button class="chip ${S.pickedLetter === l ? 'on' : ''}" data-act="set-letter" data-arg="${l}">${l}</button>`).join('')}</div>
+    <div class="az">${'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(l => `<button class="chip ${S.pickedLetter === l ? 'on' : ''}${'FIQUVX'.includes(l) ? ' tough' : ''}" data-act="set-letter" data-arg="${l}"${'FIQUVX'.includes(l) ? ` aria-label="${l}, a tough letter: 5 more points for the next singer"` : ''}>${l}</button>`).join('')}</div>
+    <p class="muted az-note">+5 marks a tough letter: harder for the next singer, and worth 5 more points to them.</p>
     <div class="row"><button class="btn btn-text btn-sm" data-act="set-letter" data-arg="">Use the song's last letter</button></div>`),
   'set-letter': arg => { S.pickedLetter = arg || null; closeModal(); renderAction(); $('#in-song')?.focus({ preventScroll: true }); },
   cam: () => {
