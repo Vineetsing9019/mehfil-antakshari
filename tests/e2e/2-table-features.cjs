@@ -108,7 +108,7 @@ const check = (name, ok, detail = '') => { const line = `${ok ? 'PASS' : 'FAIL'}
   const sr = await H.$eval('#sr', e => e.textContent);
   check('screen reader is told "Your turn"', sr.startsWith('Your turn'), sr);
   const lead = await H.$eval('#t-action .lead', e => e.innerText).catch(() => '');
-  check('first turn has the one-line how-to', lead.startsWith('First time?'), lead.slice(0, 50));
+  check('first turn has the short how-to', lead.startsWith('Sing a song that starts with') && lead.length < 90, lead.slice(0, 80));
   check('your-turn line says which English letter to type', /\(type [A-Z]\)/.test(lead), lead.slice(0, 80));
   await H.screenshot({ path: OUT + '21-hindi-turn.png' });
 

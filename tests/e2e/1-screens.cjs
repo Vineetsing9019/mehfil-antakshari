@@ -47,10 +47,8 @@ const check = (name, ok, detail = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}
   check('first screen fits one phone screen', jh <= 844, `${jh}px`);
   await A.screenshot({ path: OUT + '1-join.png' });
   await noOverflow(A, 'join');
-  const before = await A.$eval('[data-preview]', i => i.src);
   await A.type('#form-join [data-f=name]', 'Asha Sharma');
-  const after = await A.$eval('[data-preview]', i => i.src);
-  check('avatar initials update while typing', before !== after && after.startsWith('data:image/svg'));
+  check('sign-up asks only for a name (no avatar circle)', !(await A.$('#form-join [data-preview]')));
   await A.keyboard.press('Enter');
   await A.waitForSelector('#screen-lobby:not([hidden])');
   await wait(800);
