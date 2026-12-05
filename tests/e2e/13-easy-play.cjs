@@ -1,7 +1,8 @@
 // End-to-end check in a real browser (headless Chrome, phone size). Start the server first (npm start), then run:
 //   node tests/e2e/13-easy-play.cjs      (or npm run e2e for all of them)
 // The easy-play pieces: Practice from the tab bar, the ⋯ More menu on your turn, 10 more seconds (once per game),
-// Undo after Done, and the profile tabs (Photos · Songs · Badges) with the song just sung.
+// Undo after Done, the profile tabs (Photos · Songs · Badges) with the song just sung,
+// and Edit profile with Cancel · Save at the top.
 // Settings: URL (default http://localhost:5090), CHROME (path to Chrome).
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const URL = process.env.URL || 'http://localhost:5090';
@@ -94,6 +95,23 @@ const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'}  $
     const songs = await A.$eval('#modal-root .ptab-body', e => e.innerText).catch(() => '');
     check('Songs shows the song just sung', songs.includes(L + 'ana tera pyaar'), songs.split('\n')[0]);
     await A.screenshot({ path: OUT + '46-profile-songs.png' });
+
+    // 5. Edit profile, like Instagram: Cancel · Edit profile · Save stay at the top while you scroll
+    await A.$eval('#modal-root [data-act=edit-profile]', e => e.click());
+    await A.waitForSelector('#modal-root .sheethead');
+    await wait(400);
+    const head = await A.$eval('#modal-root .sheethead', e => [...e.children].map(c => c.textContent.trim()).join(' · '));
+    const saves = await A.$$eval('#modal-root [data-act=save-profile]', b => b.map(x => (x.closest('.sheethead') ? 'top' : 'bottom')));
+    check('Edit profile: Cancel · Edit profile · Save at the top, no Save at the bottom', head === 'Cancel · Edit profile · Save' && saves.join() === 'top', head + ' | ' + saves.join());
+    await A.$eval('#modal-root [data-f=bio]', e => e.scrollIntoView({ block: 'end' }));
+    await wait(300);
+    const inView = await A.$eval('#modal-root .sheethead [data-act=save-profile]', e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; });
+    check('…and Save stays in view after scrolling down the form', inView);
+    await A.screenshot({ path: OUT + '47-edit-profile.png' });
+    await A.type('#modal-root [data-f=bio]', 'Kishore fan');
+    await A.$eval('#modal-root .sheethead [data-act=save-profile]', e => e.click());
+    await wait(800);
+    check('Save saves and closes Edit profile', !(await A.$('#modal-root .sheethead')) && (await A.$eval('#toasts', e => e.innerText).catch(() => '')).includes('Profile saved'));
   } catch (e) {
     console.log('FAIL  walk: ' + (e && e.message));
   }

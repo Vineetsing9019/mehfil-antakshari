@@ -608,7 +608,8 @@ async function openEditProfile() {
   const draft = { name: me.name, handle: me.handle, city: me.city, bio: me.bio === 'Singing on Antakshari 🎶' ? '' : me.bio,
     defaultSeed: me.defaultSeed, photo: me.photo ? await urlToDataUrl(me.photo) : null, photoChanged: false,
     posts: (await Promise.all((me.posts || []).map(urlToDataUrl))).filter(Boolean), postsChanged: false };
-  modal(`<h3>Edit profile</h3><div id="form-edit"></div>`, { dismiss: false, full: true });
+  // 22. Like Instagram: Cancel · Edit profile · Save stay at the top while you scroll the form.
+  modal(`<div class="sheethead"><button class="btn btn-text btn-sm" data-act="close">Cancel</button><h3>Edit profile</h3><button class="btn btn-primary btn-sm" data-act="save-profile">Save</button></div><div id="form-edit"></div>`, { dismiss: false, full: true });
   renderProfileForm('#form-edit', { mode: 'edit', draft });
 }
 function renderProfileForm(sel, opts) {
@@ -646,8 +647,7 @@ function renderProfileForm(sel, opts) {
     <span class="lbl">Your photos (optional, up to ${MAX_POSTS})</span>
     <div class="pgrid">${draft.posts.map((p, i) => `<div class="tile"><img src="${esc(p)}" alt=""><button type="button" class="rm" data-act="rm-post" data-arg="${i}" aria-label="Remove photo">✕</button></div>`).join('')}
       ${draft.posts.length < MAX_POSTS ? '<label class="tile add">＋ Add<input type="file" accept="image/*" multiple hidden data-pick="post"></label>' : ''}</div>
-    <button class="btn btn-primary btn-block" data-act="save-profile">${mode === 'edit' ? 'Save profile' : 'Create profile & enter →'}</button>
-    ${mode === 'edit' ? `<div class="row" style="margin-top:12px"><button class="btn btn-text btn-sm" data-act="close">Cancel</button><button class="btn btn-text btn-sm" data-act="delete-profile">Delete my profile</button></div>` : ''}
+    ${mode === 'edit' ? `<div class="row" style="margin-top:12px"><button class="btn btn-text btn-sm" data-act="delete-profile">Delete my profile</button></div>` : `<button class="btn btn-primary btn-block" data-act="save-profile">Create profile & enter →</button>`}
     <p class="fine">Usernames and photos are public. Don't share phone numbers or addresses here.</p>`;
 }
 document.addEventListener('input', e => {
@@ -2374,7 +2374,7 @@ function saveProfile() {
   if (!payload.name) { toast('Type your name first'); $(f.sel + ' [data-f=name]')?.focus(); return; }
   if (d.photoChanged) payload.photo = d.photo;
   if (d.postsChanged) payload.posts = d.posts;
-  if (!S.ready) { const b = $(f.sel + ' [data-act=save-profile]'); if (b) b.textContent = 'Connecting…'; }
+  if (!S.ready) { const b = $(f.sel + ' [data-act=save-profile]') || $('#modal-root .sheethead [data-act=save-profile]'); if (b) b.textContent = 'Connecting…'; }
   send('profile:update', payload);
 }
 function micTest() {
