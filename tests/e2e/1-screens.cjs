@@ -61,16 +61,10 @@ const check = (name, ok, detail = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}
   check('lobby has exactly one primary button', prim.length === 1, prim.join(' | '));
   check('Open tables box shows tables, or a friendly empty line with Start one', await A.evaluate(() => !!document.querySelector('#lobby-tables .tcard, #lobby-tables .empty-line [data-act=start-game]')));
   check('code box is behind "Have a table code?"', await A.$eval('#code-form', e => e.hidden));
-  const ai = await A.$$eval('#ai-people .story', els => els.filter(e => e.querySelector('.aib')).length);
-  check('singers are one row of round avatars, AI singers marked AI', ai === 20, `${ai} AI`);
+  check('Home has no AI singers (no sound, so only in Practice)', (await A.$$eval('#ai-people .aib, #find-list .aib', e => e.length)) === 0 && !(await A.$('[data-act=quick-play]')));
+  check('the one primary on Home is Play with friends (invite on WhatsApp)', /Play with friends/.test(prim[0] || ''), prim[0]);
   const h = await A.evaluate(() => document.documentElement.scrollHeight);
   check('home fits one phone screen (no long scroll)', h <= 844, `${h}px tall`);
-  await A.$eval('#ai-people .story:has(.aib)', e => e.click());
-  await wait(300);
-  const sing = await A.$eval('#modal-root', e => e.innerText).catch(() => '');
-  check('tapping an AI singer offers "Sing with …"', /Sing with \w+/.test(sing), sing.split('\n').find(l => l.startsWith('Sing with')) || '');
-  await A.$eval('#modal-root [data-act=close]', e => e.click());
-  await wait(200);
   await A.$eval('.top [data-act=help]', e => e.click());
   await wait(200);
   await A.$eval('#modal-root [data-act=howto]', e => e.click());
@@ -82,8 +76,8 @@ const check = (name, ok, detail = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}
   await A.screenshot({ path: OUT + '2-lobby.png', fullPage: true });
   await noOverflow(A, 'lobby');
 
-  // 3. Play now
-  await A.$eval('[data-act=quick-play]', e => e.click());
+  // 3. A game with seats on every side (test-only start: Home has no AI button, the server still runs AI for Practice)
+  await A.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'quick-play'; document.body.append(b); b.click(); b.remove(); });
   await A.waitForSelector('#screen-table:not([hidden])');
   await wait(1200);
   const seats = await A.$$eval('.seat', els => els.length);
@@ -170,8 +164,9 @@ const check = (name, ok, detail = '') => { results.push(`${ok ? 'PASS' : 'FAIL'}
   check('alone: the one primary is the invite button', wp.length === 1 && /^Invite (friends|on WhatsApp)$/.test(wp[0]), wp.join(' | '));
   check('alone: no disabled Start button', await B.$eval('#t-start', e => e.hidden));
   check('no repeated "Table ready" toast', !(await B.$eval('#toasts', t => t.innerText)).includes('Table ready'));
+  check('waiting room shows the table code with Copy, and no AI singer button', await B.evaluate(() => !!document.querySelector('#t-action .tcode b')?.textContent.trim() && !!document.querySelector('#t-action [data-act=copy-code]') && !document.querySelector('[data-act=add-bot]')));
   await B.screenshot({ path: OUT + '8-waiting-alone.png' });
-  await B.$eval('[data-act=add-bot]', e => e.click());
+  await B.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'add-bot'; document.body.append(b); b.click(); b.remove(); });
   await wait(600);
   const wp2 = await visiblePrimaries(B);
   check('with an AI singer: Start game becomes the one primary', wp2.length === 1 && wp2[0] === 'Start game', wp2.join(' | '));

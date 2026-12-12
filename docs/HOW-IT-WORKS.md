@@ -36,6 +36,8 @@ sounds like a group phone call. The server only passes the setup messages betwee
 ## 3. AI singers
 
 There are 20 AI singers, each clearly labelled **AI** (no fake blue ticks or followers).
+Since 12 December 2026 they sing only in **Practice** (the solo learning round): they make no sound, so Home, the Singers
+list, Find a friend and the waiting room show real people only.
 
 - **Songs.** 101 original Mehfil songs in Hindi, Marathi and English (`songlib.js`), each with a verse and a chorus
   (`chorus.js`). No film songs are copied, so there are no copyright problems.
@@ -74,7 +76,7 @@ On **slow 3G** (400 kbps, 0.4 s round trips) with the same slow processor, a fir
 - **16+ only.** Every time Mehfil opens it asks "Are you 16 or older?" before anything else. The live connection to the
   server only starts after "Yes", so nothing (not even an invite link) can put someone at a table before they answer.
   "No" shows a kind message and no way in. It is asked again whenever the app is opened, but not when it refreshes itself.
-- Tables can be **link-only** (not listed for strangers). Play now games are link-only by default.
+- Tables can be **link-only** (not listed for strangers). Practice rounds are always link-only.
 - **Mute** one person just for yourself; **block** and **report** from any profile, including by tapping a name in chat.
 - A **bad-word filter** stars out common English, Hindi and Marathi abuse in chat, names, cities and bios.
   It was tuned so real names are not hit (for example "Shitij" and "Randip" are left alone).

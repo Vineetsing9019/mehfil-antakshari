@@ -97,7 +97,7 @@ const check = (name, ok, detail = '') => { const line = `${ok ? 'PASS' : 'FAIL'}
     check('the chat sheet closes so the profile is not hidden', await H.$eval('#sheet-root', e => !e.innerHTML.trim()));
     await H.$eval('#modal-root [data-act=close]', e => e.click());
   }
-  await H.$eval('[data-act=add-bot]', e => e.click());
+  await H.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'add-bot'; document.body.append(b); b.click(); b.remove(); });
   await wait(500);
   await H.$eval('#t-start', e => e.click());
   await wait(1200);

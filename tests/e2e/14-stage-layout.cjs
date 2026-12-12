@@ -53,7 +53,7 @@ const MEASURE = () => {
       await A.type('#form-join [data-f=name]', 'Layout ' + w);
       await A.keyboard.press('Enter');
       await A.waitForSelector('#screen-lobby:not([hidden])');
-      await A.$eval('[data-act=quick-play]', e => e.click()); // three AI singers: a seat on every side
+      await A.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'quick-play'; document.body.append(b); b.click(); b.remove(); }); // three AI singers: a seat on every side
       await A.waitForSelector('#screen-table:not([hidden])');
       let others = null, mine = null;
       for (let i = 0; i < 150 && !(others && mine); i++) {

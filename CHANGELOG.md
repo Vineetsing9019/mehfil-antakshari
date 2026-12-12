@@ -2,6 +2,12 @@
 
 Newest first. Every change is also in the [commit history](https://github.com/Vineetsing9019/mehfil-antakshari/commits/main).
 
+## 12 December 2026
+
+- **Real people only.** AI singers make no sound, so they are gone from Home, from the Singers list, from Find a friend and from the waiting room. They stay only in Practice, the solo learning round. The big button on Home is now **Play with friends**.
+- **The table code is easy to find.** The waiting room, Sing together and the Singers sheet all show the code in big letters with Copy, next to the WhatsApp invite. Friends type it under "Have a code?" on Home.
+- **Sing together keeps its invite.** The WhatsApp invite used to disappear once a second person joined. It now stays, so the group can keep growing (up to 8).
+
 ## 5 December 2026
 
 Things no other singing app does:

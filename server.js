@@ -308,10 +308,9 @@ function lobbyCrowd() {
   };
   const humans = [...live.keys()].filter(t => people.get(t)?.name).map(view).filter(Boolean)
     .sort((a, b) => (a.status === 'free' ? 0 : 1) - (b.status === 'free' ? 0 : 1));
-  const ais = [...bots.keys()].filter(b => !bots.get(b).copy).map(view).filter(Boolean);
   const open = [...tables.values()]
     .filter(t => t.state !== 'hidden' && !t.settings.private && [...t.members.keys()].some(isHuman) && t.members.size < capacity(t));
-  return { humans, ais, open };
+  return { humans, open };
 }
 function peopleFor(viewer, crowd = lobbyCrowd()) {
   const follows = new Set(people.get(viewer)?.follows || []);
@@ -322,8 +321,8 @@ function peopleFor(viewer, crowd = lobbyCrowd()) {
     if (follows.has(x.token)) friends.push({ ...x, followed: true });
     else if (others.length < LOBBY_PEOPLE) others.push({ ...x, followed: false });
   }
-  const ais = crowd.ais.filter(ok).map(x => ({ ...x, followed: follows.has(x.token) }));
-  return [...friends, ...others, ...ais.filter(x => x.followed), ...ais.filter(x => !x.followed)];
+  // AI singers stay out of the lobby: they make no sound, so they only sing in Practice.
+  return [...friends, ...others];
 }
 const tableCard = t => ({ code: t.code, type: t.type, host: personOf(t.hostToken)?.name || 'Host',
   count: t.members.size, max: capacity(t), state: t.state, theme: THEMES[t.settings.theme]?.label || '',
@@ -359,7 +358,7 @@ function findPeople(viewer, q) {
     return hit ? [{ ...publicPerson(hit, counts), followed: (people.get(viewer)?.follows || []).includes(hit) }] : [];
   }
   const follows = new Set(people.get(viewer)?.follows || []);
-  return [...live.keys(), ...[...bots.keys()].filter(b => !bots.get(b).copy)]
+  return [...live.keys()]
     .filter(t => t !== viewer && !blockedEither(viewer, t))
     .map(t => personOf(t)).filter(p => p?.name && (`${p.name} ${p.handle}`).toLowerCase().includes(s))
     .slice(0, 8).map(p => ({ ...publicPerson(p.token, counts), followed: follows.has(p.token) }));

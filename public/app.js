@@ -90,13 +90,13 @@ const S = {
 S.sfx = store.get('ak-sfx') !== 'off';
 // 19. App text in English, हिन्दी or मराठी: main labels are swapped as the screen draws (game letters have their own setting).
 const UI = {
-  hi: { 'Play now': 'अभी खेलें', 'with AI singers': 'AI गायकों के साथ', 'Play with friends': 'दोस्तों के साथ खेलें', 'Sing together': 'साथ गाएँ', 'Have a code?': 'कोड है?',
+  hi: { 'Play now': 'अभी खेलें', 'Invite on WhatsApp': 'WhatsApp पर बुलाएँ', 'Play with friends': 'दोस्तों के साथ खेलें', 'Sing together': 'साथ गाएँ', 'Have a code?': 'कोड है?',
     'Open tables': 'खुली टेबल', 'Singers': 'गायक', '🔍 Find a friend': '🔍 दोस्त खोजें', '🏆 Leaderboard': '🏆 लीडरबोर्ड', '🎓 Practice': '🎓 अभ्यास', '❓ How to play': '❓ कैसे खेलें',
     'Mic': 'माइक', 'Mic on': 'माइक चालू', 'Mic off': 'माइक बंद', 'Video': 'वीडियो', 'Chat': 'चैट', 'React': 'रिएक्ट', 'Settings': 'सेटिंग्स', 'Leave': 'छोड़ें', 'Start game': 'खेल शुरू करें',
     'Your turn 🎤': 'आपकी बारी 🎤', 'Done ✓': 'हो गया ✓', 'Listen and cheer 👏': 'सुनें और तालियाँ 👏', 'Play Antakshari with friends': 'दोस्तों के साथ अंताक्षरी खेलें',
     'Sing a song. Pass its last letter.': 'गाना गाएँ। आख़िरी अक्षर आगे दें।', "Let's sing →": 'चलो गाएँ →', 'What should we call you?': 'आपका नाम क्या है?', 'Got it': 'समझ गया', 'Close': 'बंद करें',
     'Waiting for the host to start': 'होस्ट के शुरू करने का इंतज़ार', 'Invite friends': 'दोस्तों को बुलाएँ', 'Copy link': 'लिंक कॉपी करें', 'Edit profile': 'प्रोफ़ाइल बदलें', 'Follow': 'फ़ॉलो करें' },
-  mr: { 'Play now': 'आता खेळा', 'with AI singers': 'AI गायकांसोबत', 'Play with friends': 'मित्रांसोबत खेळा', 'Sing together': 'एकत्र गा', 'Have a code?': 'कोड आहे?',
+  mr: { 'Play now': 'आता खेळा', 'Invite on WhatsApp': 'WhatsApp वर बोलवा', 'Play with friends': 'मित्रांसोबत खेळा', 'Sing together': 'एकत्र गा', 'Have a code?': 'कोड आहे?',
     'Open tables': 'खुली टेबल', 'Singers': 'गायक', '🔍 Find a friend': '🔍 मित्र शोधा', '🏆 Leaderboard': '🏆 लीडरबोर्ड', '🎓 Practice': '🎓 सराव', '❓ How to play': '❓ कसे खेळायचे',
     'Mic': 'माइक', 'Mic on': 'माइक चालू', 'Mic off': 'माइक बंद', 'Video': 'व्हिडिओ', 'Chat': 'चॅट', 'React': 'रिॲक्ट', 'Settings': 'सेटिंग्ज', 'Leave': 'बाहेर पडा', 'Start game': 'खेळ सुरू करा',
     'Your turn 🎤': 'तुमची पाळी 🎤', 'Done ✓': 'झाले ✓', 'Listen and cheer 👏': 'ऐका आणि टाळ्या 👏', 'Play Antakshari with friends': 'मित्रांसोबत अंताक्षरी खेळा',
@@ -147,7 +147,7 @@ const firstVisit = !S.token;
 if (!S.token) { S.token = makeToken(); store.set('ak-token', S.token); }
 // The last profile and AI singers seen, so a returning singer's home shows before the server answers.
 const cached = (() => { try { return JSON.parse(store.get('ak-me') || 'null'); } catch { return null; } })();
-const remember = () => { if (S.me && S.named) store.set('ak-me', JSON.stringify({ me: S.me, ai: S.lobby.people.filter(p => p.bot) })); };
+const remember = () => { if (S.me && S.named) store.set('ak-me', JSON.stringify({ me: S.me })); };
 
 /* ---------- audio ---------- */
 function audioCtx() {
@@ -417,13 +417,13 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.inst
 S.visits = (Number(store.get('ak-visits')) || 0) + 1; store.set('ak-visits', String(S.visits));
 const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
 const installed = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
-// 23. A full table: offer the other open tables (or Play now) instead of a dead end.
+// 23. A full table: offer the other open tables (or a new table of your own) instead of a dead end.
 socket.on('toast', m => {
   if (S.table || !/full|Too many listeners/i.test(String(m))) return toast(m);
   const others = S.lobby.tables.filter(t => t.count < t.max).slice(0, 4);
-  modal(`<h3>That table is full</h3><p class="muted">${esc(m)}. Try another table, or start playing now.</p>
+  modal(`<h3>That table is full</h3><p class="muted">${esc(m)}. Try another table, or start your own and invite friends.</p>
     ${others.length ? `<div class="tlist">${others.map(tableCard).join('')}</div>` : ''}
-    <div class="row"><button class="btn btn-primary" data-act="quick-play-close">▶ Play now</button><button class="btn btn-text" data-act="close">Close</button></div>`);
+    <div class="row"><button class="btn btn-primary" data-act="start-game-close">🎤 Start a table</button><button class="btn btn-text" data-act="close">Close</button></div>`);
 });
 socket.on('invite', inv => {
   S.invites.push(inv);
@@ -575,11 +575,11 @@ function renderLobby() {
     ? '<div class="empty-line"><span>No open tables right now.</span><button class="btn btn-text btn-sm" data-act="start-game">Start one</button></div>'
     : S.lobby.tables.slice(0, 1).map(tableCard).join('')
     + (S.lobby.tables.length > 1 ? `<button class="btn btn-text btn-sm" data-act="all-tables">See all ${S.lobby.tablesTotal || S.lobby.tables.length} tables</button>` : '');
-  // Real people and AI singers are always in separate rows.
-  const humans = S.lobby.people.filter(p => !p.bot), ais = S.lobby.people.filter(p => p.bot);
-  // One row: friends who are online first (green ring), then the AI singers.
+  // Only real people: AI singers can't make a sound, so they live only in Practice.
+  const humans = S.lobby.people.filter(p => !p.bot);
+  // One row: friends who are online first (green ring), then everyone else.
   $('#friends-card').hidden = true;
-  // The server sends a short list (friends, AI singers, up to 30 others) and the real total online.
+  // The server sends a short list (friends, up to 30 others) and the real total online.
   const online = Math.max(S.lobby.online || 0, humans.length);
   $('#singers-title').innerHTML = online ? `<span class="dot"></span>Singers online <span class="muted">· ${online.toLocaleString('en-IN')}</span>` : 'Singers';
   $('#online-count').textContent = online ? `· ${online.toLocaleString('en-IN')}` : '';
@@ -587,9 +587,9 @@ function renderLobby() {
     ? humans.slice(0, 30).map(storyHtml).join('')
     : '<p class="muted">No friends online right now. Use "Play with friends" to invite one.</p>';
   // 2. Until the server's first list arrives, grey placeholder circles hold the row's place (no blank gap).
-  const row = [...humans.slice(0, 30), ...ais];
+  const row = humans.slice(0, 30);
   $('#ai-people').innerHTML = row.length ? row.map(storyHtml).join('')
-    : !S.lobbySeen ? '<span class="skel-story"></span>'.repeat(6) : '<p class="muted">No singers online yet.</p>';
+    : !S.lobbySeen ? '<span class="skel-story"></span>'.repeat(6) : '<p class="muted">Nobody else is online yet. Tap Play with friends and invite them on WhatsApp.</p>';
   renderFindList();
 }
 // Find a friend on home: people online whose name or @username matches. Free: Invite. At an open table: Join.
@@ -1039,7 +1039,8 @@ function renderAction() {
       <form class="queue-row" data-form="queue"><input id="q-in" maxlength="80" placeholder="Add a song to the queue" autocomplete="off" aria-label="Song title"><button class="btn btn-line btn-sm" type="submit">Add</button></form>
       <div class="queue">${v.queue.length ? v.queue.map(q => `<div class="q"><span>${esc(q.title)}</span><small>${esc(q.name)}</small></div>`).join('') : '<div class="muted">The queue is empty</div>'}</div>
       <div class="row"><button class="btn btn-primary btn-sm" data-act="stage">${v.stage === S.token ? 'Step down' : '🎤 Take the stage'}</button><button class="btn btn-line btn-sm" data-act="queue-next">Next song ▶</button></div>
-      ${v.members.length < 2 ? '<div class="row"><button class="btn btn-line btn-sm" data-act="share-wa">' + inviteLabel() + '</button><button class="btn btn-text btn-sm" data-act="copy">Copy link</button></div>' : ''}`;
+      <div class="row"><button class="btn btn-line btn-sm" data-act="share-wa">${inviteLabel()}</button><button class="btn btn-text btn-sm" data-act="copy">Copy link</button></div>
+      ${codeLine(v)}`;
     return;
   }
   if (v.state === 'playing') {
@@ -1105,13 +1106,15 @@ function renderAction() {
   box.innerHTML = `<div class="act-title">${alone ? 'Who is singing?' : `${v.members.length} in. Press Start ↑`}</div>
     <div class="row">
       <button class="btn ${alone ? 'btn-primary' : 'btn-line'}" data-act="share-wa">${inviteLabel()}</button>
-      <button class="btn btn-line btn-sm" data-act="add-bot">🤖 Add AI singer</button>
     </div>
+    ${codeLine(v)}
     <div class="row"><button class="btn btn-text btn-sm" data-act="invite-name">Invite by name</button><button class="btn btn-text btn-sm" data-act="copy">Copy link</button></div>
     <button class="chip privchip ${v.settings.private ? 'on' : ''}" data-act="toggle-private" aria-pressed="${!!v.settings.private}">🔒 Friends only ${v.settings.private ? '· on' : '· off'}</button>
     <p class="muted setnote">${v.settings.private ? 'Only people with your link can join. Hidden from Open tables.' : 'Anyone can join from Open tables. Turn on for family and friends.'}</p>
     <button class="btn btn-text btn-sm" data-act="plan">📅 Plan a mehfil for later</button>`;
 }
+// The table's code, big enough to read out over a call, with Copy (friends type it in "Have a code?").
+const codeLine = v => `<div class="tcode"><span>Table code</span><b>${esc(v.code)}</b><button class="btn btn-text btn-sm" data-act="copy-code">Copy</button></div>`;
 // Small typo distance between two names (Levenshtein), and the closest known title within 2 changes.
 function typoDist(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
@@ -1666,7 +1669,7 @@ function membersHtml(v) {
 function settingsHtml(v) {
   const s = v.settings;
   const privacy = (v.isHost ? `<label class="switch">Link only (hide from Open tables) <input type="checkbox" ${s.private ? 'checked' : ''} data-act="toggle-private" aria-label="Link only"></label><p class="muted setnote">${s.private ? '📷 Link only: only people you invited can join and see video.' : '📷 Open table: anyone who joins can see video. Turn on Link only for family and friends.'}</p>` : '')
-    + (v.isHost && v.type === 'game' ? `<span class="lbl">AI singers</span><div class="chips">${[['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']].map(([k, l]) => `<button class="chip ${(s.botLevel || 'normal') === k ? 'on' : ''}" data-act="set" data-arg="botLevel=${k}">${l}</button>`).join('')}</div>` : '');
+    + (v.isHost && v.type === 'game' && v.members.some(m => m.bot) ? `<span class="lbl">AI singers</span><div class="chips">${[['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']].map(([k, l]) => `<button class="chip ${(s.botLevel || 'normal') === k ? 'on' : ''}" data-act="set" data-arg="botLevel=${k}">${l}</button>`).join('')}</div>` : '');
   if (v.type === 'jam') return privacy + '<p class="muted">Sing together has no game settings. Everyone talks, and the queue is on the main screen.</p>';
   if (!v.isHost || v.state === 'playing') {
     return privacy + `<p class="muted">Game: ${esc(v.themeLabel)} · ${s.turnSec}s a turn · ${s.lives} ❤ · everyone talks${s.teams ? ' · teams' : ''}</p>
@@ -1712,7 +1715,7 @@ function renderSheet() {
   if (S.sheet === 'singers') {
     title.textContent = `Singers · ${v.members.length}/${v.type === 'jam' ? 8 : 6}`;
     const q = $('#inv-q')?.value ?? '', typing = document.activeElement?.id === 'inv-q';
-    body.innerHTML = `<div class="invite-name"><input id="inv-q" placeholder="Invite by name" autocomplete="off" aria-label="Invite by name" value="${esc(q)}"><div id="inv-list"></div></div>
+    body.innerHTML = `<div class="set-share"><button class="btn btn-line btn-sm" data-act="share-wa">${inviteLabel()}</button><button class="btn btn-text btn-sm" data-act="copy">Copy link</button></div>${codeLine(v)}<div class="invite-name"><input id="inv-q" placeholder="Invite by name" autocomplete="off" aria-label="Invite by name" value="${esc(q)}"><div id="inv-list"></div></div>
       <div class="sechead"><span class="muted" id="voice-status"></span></div><div class="members">${membersHtml(v)}</div>`;
     renderInviteList();
     if (typing) { const i = $('#inv-q'); i.focus(); i.setSelectionRange(q.length, q.length); }
@@ -2014,6 +2017,7 @@ function joinCode(code) {
 const ACT = {
   'quick-play': () => send('table:quick'),
   'quick-play-close': () => { closeModal(); send('table:quick'); },
+  'start-game-close': () => { closeModal(); send('table:create', { type: 'game' }); },
   'start-game': () => send('table:create', { type: 'game' }),
   'start-jam': () => send('table:create', { type: 'jam' }),
   'add-bot': () => send('table:addbot'),
@@ -2139,7 +2143,7 @@ const ACT = {
     const v = S.table, me = v && myMember(v);
     let t, b;
     if (!$('#screen-join').hidden) { t = 'Getting started'; b = 'Type your name and press Let\'s sing. You can add a photo later from your profile.'; }
-    else if (!v) { t = 'Home'; b = 'Play now starts a game with AI singers at once. Play with friends opens a table you can share on WhatsApp. 🎓 Practice teaches you in a calm solo game.'; }
+    else if (!v) { t = 'Home'; b = 'Play with friends opens a table: invite friends on WhatsApp, or tell them the table code to type in "Have a code?". 🎓 Practice teaches you in a calm solo game.'; }
     else if (v.type === 'jam') { t = 'Sing together'; b = 'Everyone can talk. Take the stage to lead a song, or add songs to the queue. Leave is at the top.'; }
     else if (v.state === 'playing' && v.turn === S.token && !v.verifying) { t = 'Your turn'; b = `Sing any song that starts with ${esc(v.letter)}, type its name and press Done. Stuck? Word ideas are free; a Hint costs 5 points.`; }
     else if (v.verifying) { t = 'The vote'; b = 'Did they sing that song? Tap 👍 or 👎 (or swipe). Most votes wins; a rejected song costs a ❤.'; }
@@ -2358,6 +2362,7 @@ const ACT = {
     shareLink(v.type === 'jam' ? `Come sing with me on Mehfil! 🎶 Table ${v.code}. Tap to join:` : `Let's play Antakshari on Mehfil! 🎤 Table ${v.code}. Tap to join:`, link);
   },
   copy: () => { if (S.table) copy(`${location.origin}/?t=${S.table.code}`, 'Table link copied'); },
+  'copy-code': () => { if (S.table) copy(S.table.code, `Code ${S.table.code} copied`); },
 };
 // Phones with a share sheet get it (WhatsApp, Instagram, SMS…); others go straight to WhatsApp.
 const inviteLabel = () => (navigator.share ? 'Invite friends' : 'Invite on WhatsApp');
@@ -2548,7 +2553,7 @@ function ageGate() {
 translateDom(document.body);
 if (ageOk()) socket.connect(); else ageGate();
 if (firstVisit || !cached) showJoin();
-else { S.me = cached.me; S.named = true; S.lobby = { people: cached.ai || [], tables: [] }; renderMe(); showLobby(); }
+else { S.me = cached.me; S.named = true; S.lobby = { people: [], tables: [] }; renderMe(); showLobby(); }
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {});
   // A newer Mehfil was found: reload now on home, or as soon as you leave the table.

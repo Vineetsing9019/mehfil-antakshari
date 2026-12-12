@@ -234,7 +234,7 @@ async function main() {
     const Q = await person('Quinn', { handle: 'quinn' });
     await wait(300);
     const aiInLobby = Q.lobby.people.filter(p => p.bot);
-    check('AI singers are labelled as bots in the lobby', aiInLobby.length > 0 && aiInLobby.every(p => p.bot === true));
+    check('no AI singers in the lobby (they make no sound; only Practice uses them)', aiInLobby.length === 0);
     check('AI singers have no blue tick and no followers', aiInLobby.every(p => !p.verified && p.followers === 0));
     check('AI singers have no outside photo link', aiInLobby.every(p => !p.photo));
     Q.s.emit('table:quick');
@@ -390,7 +390,7 @@ async function main() {
     check('a friend at a link-only table: the code is not shared', seen && seen.tableCode === null, String(seen?.tableCode));
     check('find needs a name, and never lists yourself', (await find('')).length === 0 && !(await find('prakash')).some(p => p.token === Pb.token));
     await wait(300);
-    check('home lobby: a short list of singers with the total online and the AI singers', Pb.lobby.people.filter(p => !p.bot).length <= 30 && Pb.lobby.people.some(p => p.bot) && Pb.lobby.online >= 2, `${Pb.lobby.people.length} people, online ${Pb.lobby.online}`);
+    check('home lobby: a short list of real singers with the total online, no AI singers', Pb.lobby.people.length <= 30 && !Pb.lobby.people.some(p => p.bot) && Pb.lobby.online >= 2, `${Pb.lobby.people.length} people, online ${Pb.lobby.online}`);
 
     console.log('\n13b. Spam guard: chat and reactions');
     const chatsBefore = Pa.chat.length;
@@ -407,7 +407,7 @@ async function main() {
     const aiAt = p => (p.view?.members || []).filter(m => m.bot);
     check('12 people press Play now at once (24 AI seats, 20 AI singers): everyone gets a game with 2 AI singers', solo.every(p => p.view?.state === 'playing' && aiAt(p).length === 2), solo.map(p => aiAt(p).length).join(','));
     check('no table has the same AI singer twice', solo.every(p => new Set(aiAt(p).map(m => m.name)).size === 2));
-    check('stand-in copies never show in the singer lists (still 20 AI singers)', solo[0].lobby.people.filter(p => p.bot).length === 20, String(solo[0].lobby.people.filter(p => p.bot).length));
+    check('AI singers and their stand-in copies never show in the singer lists', solo[0].lobby.people.filter(p => p.bot).length === 0, String(solo[0].lobby.people.filter(p => p.bot).length));
     check('nobody was told the AI singers are busy', solo.every(p => !p.toasts.some(t => /busy/i.test(t))));
     solo.forEach(p => p.s.emit('table:leave'));
     await wait(400);

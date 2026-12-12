@@ -1,30 +1,30 @@
-# मेहफ़िल Mehfil: Antakshari online, with friends or AI singers
+# मेहफ़िल Mehfil: Antakshari online, with friends
 
 **Live:** https://mehfil-antakshari.onrender.com · free, no download, works on any phone or computer
 
 Antakshari is India's favourite singing game: you sing a song that starts with the last letter of the song before.
 Mehfil puts it online. Send a link on WhatsApp and your friends join with one tap, talk and sing like a phone call,
-vote on each other's songs and chat. Nobody free? Press **Play now** and sing with AI singers who answer with their
-own songs, lyrics lighting up line by line.
+vote on each other's songs and chat. New to the game? **Practice** teaches you in a calm solo round, with the
+computer's songs lighting up line by line.
 
 <table>
   <tr>
     <td><img src="docs/screenshots/1-first-visit.png" width="210" alt="First visit: just your name"></td>
-    <td><img src="docs/screenshots/2-home.png" width="210" alt="Home: Play now, and a tab bar"></td>
+    <td><img src="docs/screenshots/2-home.png" width="210" alt="Home: Play with friends, and a tab bar"></td>
     <td><img src="docs/screenshots/3-your-turn.png" width="210" alt="Your turn: the letter, the time and the song box"></td>
   </tr>
   <tr>
     <td align="center">First visit: just a name</td>
-    <td align="center">Home: one big Play now</td>
+    <td align="center">Home: one big Play with friends</td>
     <td align="center">Your turn</td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/5-ai-singer.png" width="210" alt="An AI singer sings, karaoke style"></td>
+    <td><img src="docs/screenshots/5-ai-singer.png" width="210" alt="Practice: the computer's song, karaoke style"></td>
     <td><img src="docs/screenshots/8-party-mode.png" width="210" alt="Party mode: one phone passed around"></td>
     <td><img src="docs/screenshots/9-profile.png" width="210" alt="Profile like Instagram"></td>
   </tr>
   <tr>
-    <td align="center">AI singer, karaoke lyrics</td>
+    <td align="center">Practice: karaoke lyrics</td>
     <td align="center">Party mode: no internet</td>
     <td align="center">Profile like Instagram</td>
   </tr>
@@ -32,11 +32,11 @@ own songs, lyrics lighting up line by line.
 
 ## What it does
 
-- **Play in seconds.** First visit asks only for a name. Play now starts a game with AI singers at once; Practice gives you one easy AI singer and tips on screen.
+- **Play in seconds.** First visit asks only for a name. Play with friends opens a table: invite on WhatsApp, or read out the table code. Practice is a calm solo round with tips on screen.
 - **Find a friend.** Search a name on home, then invite them or join their open table.
 - **Play with friends.** Share a table link on WhatsApp (or a QR code in the same room). Everyone talks like a call, and anyone can turn on video (WebRTC). A thin green ring shows who is making sound.
 - **Fair and fun.** The table votes on every song. Lives, points, a fast-answer bonus, tough letters (F, I, Q, U, V, X) worth 5 more, hints, teams, themes (90s, actor, tune), Hindi and Marathi letters.
-- **AI singers.** 20 AI singers play with you and show their songs on screen (101 original songs, verse and chorus), clearly marked AI. Easy, Normal or Hard. They do not sing out loud.
+- **Practice.** A solo round against the computer, which shows its songs on screen (101 original songs, verse and chorus) and makes no sound. That is why it lives only in Practice: every other table is real people.
 - **Your turn is easy.** Type or say the song name; the next letter is worked out for you, or pick any letter A to Z. Everything else waits under ⋯ More.
 
 Things no other singing app does:

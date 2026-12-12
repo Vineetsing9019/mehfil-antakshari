@@ -1,7 +1,7 @@
 {
   "name": "antakshari",
   "version": "1.0.0",
-  "description": "Mehfil: play Antakshari online with friends or AI singers. Real-time tables, voice and video, voting and chat (Node, Express, Socket.IO, WebRTC).",
+  "description": "Mehfil: play Antakshari online with friends. Real-time tables, voice and video, voting and chat (Node, Express, Socket.IO, WebRTC).",
   "main": "server.js",
   "scripts": {
     "test": "node tests/flow-test.js && node tests/design-check.js",

@@ -38,7 +38,7 @@ const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'}  $
   const B = await slowPage();
   await B.goto(BASE + '/', { waitUntil: 'domcontentloaded', timeout: 90000 });
   await B.waitForSelector('#screen-lobby:not([hidden])', { timeout: 60000 });
-  await B.$eval('[data-act=quick-play]', e => e.click());
+  await B.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'quick-play'; document.body.append(b); b.click(); b.remove(); });
   const table = await B.waitForSelector('#screen-table:not([hidden])', { timeout: 30000 }).then(() => true).catch(() => false);
   check('pressing Play now before the server answered still works', table);
 

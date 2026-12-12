@@ -168,7 +168,7 @@ const check = (name, ok, detail = '') => console.log(`${ok ? 'PASS' : 'FAIL'}  $
   await H.$eval('[data-act=set][data-arg="lives=1"]', e => e.click());
   await wait(200);
   await H.$eval('[data-act=sheet-close]', e => e.click());
-  await H.$eval('[data-act=add-bot]', e => e.click());
+  await H.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'add-bot'; document.body.append(b); b.click(); b.remove(); });
   await wait(400);
   const code = await H.$eval('#t-code', e => e.textContent.trim());
   const G = await make('G');

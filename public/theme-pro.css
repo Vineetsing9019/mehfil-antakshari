@@ -724,3 +724,10 @@ html.tv .center .deva { font-size: 4vh; }
 /* When something breaks: one calm note at the top with Reload (5 Dec) */
 .oopsbar { position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 95; display: flex; align-items: center; gap: 8px; width: min(440px, calc(100% - 24px)); padding: 8px 8px 8px 14px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(16, 24, 40, .16); font-size: var(--fs-s); text-align: left; }
 .oopsbar span { flex: 1; }
+
+/* No AI on Home (12 Dec): one mode button fills the row. The table code sits under the invite, easy to read out. */
+.start-row.one { grid-template-columns: 1fr; }
+.tcode { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px auto 0; padding: 8px 8px 8px 14px; border: 1px dashed var(--line, #d9dce5); border-radius: 12px; width: fit-content; max-width: 100%; }
+.tcode span { font-size: 13px; color: var(--muted, #5d6475); }
+.tcode b { font-size: 20px; letter-spacing: .14em; font-variant-numeric: tabular-nums; }
+.sheet .tcode { margin: 8px 0 14px; }

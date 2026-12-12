@@ -30,7 +30,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await page.$eval('[data-act=sheet][data-arg=settings]', e => e.click()); await wait(200);
   await page.$eval('[data-act=set][data-arg="lives=1"]', e => e.click()); await wait(200);
   await page.$eval('[data-act=sheet-close]', e => e.click());
-  await page.$eval('[data-act=add-bot]', e => e.click()); await wait(400);
+  await page.evaluate(() => { const b = document.createElement('button'); b.dataset.act = 'add-bot'; document.body.append(b); b.click(); b.remove(); }); await wait(400);
   await page.$eval('#t-start', e => e.click()); await wait(800);
   const L = await page.$eval('.letter', e => e.textContent.trim());
   await page.type('#in-song', `${L}ilwale Ka Gaana`); await page.keyboard.press('Enter');
