@@ -9,7 +9,7 @@ const fs = require('fs');
 const { io } = require('socket.io-client');
 
 const N = Number(process.argv[2]) || 1000;
-const PORT = 5098;
+const PORT = Number(process.env.TEST_PORT) || 5098;
 const URL = `http://localhost:${PORT}`;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mehfil-load-'));
 const wait = ms => new Promise(r => setTimeout(r, ms));

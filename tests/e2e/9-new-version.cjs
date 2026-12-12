@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const BASE = 'http://localhost:5090';
+const BASE = process.env.URL || 'http://localhost:5090';
 const APP = path.join(__dirname, '..', '..', 'public', 'app.js');
 const puppeteer = require('./quiet.cjs');
 const wait = ms => new Promise(r => setTimeout(r, ms));

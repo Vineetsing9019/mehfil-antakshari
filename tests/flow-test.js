@@ -6,7 +6,7 @@ const os = require('os');
 const fs = require('fs');
 const { io } = require('socket.io-client');
 
-const PORT = 5097;
+const PORT = Number(process.env.TEST_PORT) || 5097; // set TEST_PORT to run two copies of the tests at once
 const URL = `http://localhost:${PORT}`;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mehfil-'));
 const DATA = path.join(tmp, 'data.json');
