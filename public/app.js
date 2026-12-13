@@ -405,7 +405,9 @@ socket.on('table', v => {
     people: prev?.code === v.code && prev.people?.length > v.members.filter(m => !m.bot).length - 1 ? prev.people : v.members.filter(m => !m.bot && m.token !== S.token).slice(0, 5).map(m => ({ token: m.token, name: m.name })) }));
   show('table');
   renderTable();
-  Promise.all([ensureMic(), S.iceReady]).then(syncPeers);
+  // Voices connect at once; the mic joins the call when the person allows it (so a slow answer to the mic question,
+  // or "no", never leaves someone unable to hear the table).
+  ensureMic(); S.iceReady.then(syncPeers);
 });
 socket.on('chat', ({ table, msg }) => {
   if (!S.table || S.table.code !== table) return;
@@ -1166,7 +1168,15 @@ async function keepAwake(on) {
     if (!on && S.wake) { await S.wake.release(); S.wake = null; }
   } catch { /* the browser said no (battery saver): fine */ }
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.wantAwake) keepAwake(true); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  if (S.wantAwake) keepAwake(true);
+  // Back from a phone call or another app: iPhones pause the sound, so start it again.
+  if (S.table) {
+    S.actx?.resume?.();
+    S.peers.forEach(p => { if (p.audio.srcObject) p.audio.play().catch(() => { S.audioBlocked = true; renderTable(); }); });
+  }
+});
 // 13. Best moments on the results: the fastest song and the most cheered singer.
 function bestMoments(v) {
   const name = tok => esc(String(v.members.find(m => m.token === tok)?.name || 'Someone').split(' ')[0]);
@@ -1835,7 +1845,7 @@ function ensureMic() {
     S.micPromise = navigator.mediaDevices?.getUserMedia
       // Singing sounds best without the speech filters: noise suppression and auto-gain
       // distort or cut off voices. Echo cancellation stays on so speakers don't echo back.
-      ? navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: false, channelCount: 1, sampleRate: 48000 } })
+      ? navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true, channelCount: 1 } })
         .then(s => { S.local = s; S.micDenied = false; s.getAudioTracks().forEach(t => { t.enabled = false; }); attachMicToPeers(); applyMic(); updateMicLine(); return s; })
         .catch(err => {
           S.micDenied = true; S.micError = err?.name || 'error';
@@ -1886,23 +1896,28 @@ function applyMuting() {
 function syncPeers() {
   const v = S.table;
   if (!v) return closeAllPeers();
-  const want = new Set(v.members.filter(m => m.token !== S.token && !m.bot && m.online).map(m => m.token));
+  // Listeners do not sing, so two listeners need no line between them (fewer connections for every phone).
+  const iListen = v.members.find(m => m.token === S.token)?.role === 'listener';
+  const want = new Set(v.members.filter(m => m.token !== S.token && !m.bot && m.online && !(iListen && m.role === 'listener')).map(m => m.token));
   for (const tok of [...S.peers.keys()]) if (!want.has(tok)) closePeer(tok);
   for (const tok of want) if (!S.peers.has(tok) && S.token < tok) makePeer(tok, true);
   applyMuting();
+}
+// A singing voice at 64 kbps, on both sides of every link (before, one side sent 128 and the other about 33).
+function capAudio(tr) {
+  try {
+    const sp = tr.sender.getParameters();
+    sp.encodings = sp.encodings?.length ? sp.encodings : [{}];
+    sp.encodings[0].maxBitrate = 64000;
+    tr.sender.setParameters(sp).catch(() => {});
+  } catch { /* older browsers: keep the default */ }
 }
 function makePeer(tok, initiator) {
   const pc = new RTCPeerConnection({ iceServers: S.ice });
   // Only the person who starts the call adds the audio slot. The other side uses the slot from the offer.
   const tr = initiator ? pc.addTransceiver('audio', { direction: 'sendrecv' }) : null;
   if (tr) { const track = S.local?.getAudioTracks()[0]; if (track) tr.sender.replaceTrack(track).catch(() => {}); }
-  // Higher quality audio for singing: up to 128 kbps (the browser default is much lower).
-  if (tr) try {
-    const sp = tr.sender.getParameters();
-    sp.encodings = sp.encodings?.length ? sp.encodings : [{}];
-    sp.encodings[0].maxBitrate = 128000;
-    tr.sender.setParameters(sp).catch(() => {});
-  } catch { /* older browsers: keep the default */ }
+  if (tr) capAudio(tr);
   // Video slot: empty until someone turns their camera on (link-only tables only).
   const vtr = initiator ? pc.addTransceiver('video', { direction: 'sendrecv' }) : null;
   if (vtr) { if (S.camTrack) vtr.sender.replaceTrack(S.camTrack).catch(() => {}); capVideo(vtr); }
@@ -1919,7 +1934,17 @@ function makePeer(tok, initiator) {
   };
   pc.onicecandidate = e => { if (e.candidate) send('rtc', { to: tok, data: { candidate: e.candidate } }); };
   pc.onconnectionstatechange = () => {
-    if (pc.connectionState === 'failed') closePeer(tok);
+    const st = pc.connectionState;
+    // The network changed (Wi-Fi to mobile data): the side that called tries a new route before giving up.
+    if (st === 'disconnected' && initiator) {
+      clearTimeout(p.rt);
+      p.rt = setTimeout(() => {
+        if (pc.connectionState !== 'disconnected') return;
+        pc.createOffer({ iceRestart: true }).then(o => pc.setLocalDescription(o)).then(() => send('rtc', { to: tok, data: { sdp: pc.localDescription } })).catch(() => {});
+      }, 2500);
+    }
+    // The link is dead: close it and call again straight away (it used to wait for an unrelated table update).
+    if (st === 'failed') { closePeer(tok); setTimeout(() => { if (S.table) syncPeers(); }, 600); }
     updateVoiceStatus();
   };
   S.peers.set(tok, p);
@@ -1995,11 +2020,13 @@ window.mehfilCallStats = async () => Promise.all([...S.peers].map(async ([tok, p
 function closePeer(tok) {
   const p = S.peers.get(tok); if (!p) return;
   try { p.pc.close(); } catch { /* already closed */ }
-  p.audio.srcObject = null; S.peers.delete(tok);
+  clearTimeout(p.rt);
+  if (p.stream) { S.analysers.delete(p.stream.id); S.pitchAn?.delete(p.stream.id); }
+  p.audio.srcObject = null; p.audio.remove(); S.peers.delete(tok);
 }
 function closeAllPeers() { [...S.peers.keys()].forEach(closePeer); }
 async function handleRtc(from, data) {
-  await (S.micPromise || Promise.resolve());
+  await S.iceReady;
   const p = S.peers.get(from) || makePeer(from, false);
   const pc = p.pc;
   try {
@@ -2007,7 +2034,7 @@ async function handleRtc(from, data) {
       await pc.setRemoteDescription(data.sdp);
       if (data.sdp.type === 'offer') {
         p.tr = pc.getTransceivers().find(t => t.receiver.track?.kind === 'audio') || null;
-        if (p.tr) { p.tr.direction = 'sendrecv'; const tk = S.local?.getAudioTracks()[0]; if (tk) p.tr.sender.replaceTrack(tk).catch(() => {}); }
+        if (p.tr) { p.tr.direction = 'sendrecv'; const tk = S.local?.getAudioTracks()[0]; if (tk) p.tr.sender.replaceTrack(tk).catch(() => {}); capAudio(p.tr); }
         p.vtr = pc.getTransceivers().find(t => t.receiver.track?.kind === 'video') || null;
         if (p.vtr) { p.vtr.direction = 'sendrecv'; if (S.camTrack) p.vtr.sender.replaceTrack(S.camTrack).catch(() => {}); capVideo(p.vtr); }
         await pc.setLocalDescription(await pc.createAnswer());
@@ -2360,7 +2387,11 @@ const ACT = {
   'sheet-close': () => closeSheet(),
   mic: () => { S.micOn = !S.micOn; ensureMic().then(applyMic); renderAction(); renderDock(); },
   'mic-retry': () => { retryMic().then(() => { applyMic(); renderTable(); }); },
-  hear: () => { S.audioBlocked = false; S.peers.forEach(p => p.audio.play().catch(() => {})); renderTable(); },
+  // "Tap to hear" stays until every voice really plays.
+  hear: () => {
+    S.actx?.resume?.();
+    Promise.allSettled([...S.peers.values()].map(p => p.audio.play())).then(rs => { S.audioBlocked = rs.some(r => r.status === 'rejected'); renderTable(); });
+  },
   stage: () => send('stage:take'),
   'queue-next': () => send('queue:next'),
   'mic-test': () => micTest(),

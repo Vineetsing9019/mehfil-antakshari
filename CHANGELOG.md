@@ -6,6 +6,7 @@ Newest first. Every change is also in the [commit history](https://github.com/Vi
 
 - **Nobody can take over your profile.** Each device now has a private key that only the server sees. Before, the id that everyone could see was also the key, so anyone could have signed in as anyone.
 - **Your profile and points survive a server restart.** The free host wipes its disk whenever it restarts, which used to send everyone back to "What should we call you?" with zero points. Now your own device keeps a copy signed by the server, and the server puts you back when you return (name, username, points, streak, people you follow, your photo).
+- **Voices connect more reliably.** You hear the table straight away, even before you answer the microphone question (or if you say no). When your phone switches between Wi-Fi and mobile data, the call finds a new route instead of going silent; a dropped link reconnects at once. Every voice now goes out at the same quality both ways, listeners no longer open lines to each other, "Tap to hear" stays until every voice really plays, and sound starts again when you come back from a phone call or another app. The old free voice relay was switched off by its owner; Mehfil now uses Cloudflare's free relay once its two keys are set on the host.
 
 ## 12 December 2026
 
