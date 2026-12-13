@@ -39,7 +39,9 @@ const TOUGH = new Set(['F', 'I', 'Q', 'U', 'V', 'X']);
 const DEVA = { A: 'अ', B: 'ब', C: 'च', D: 'द', E: 'ए', F: 'फ', G: 'ग', H: 'ह', I: 'इ', J: 'ज', K: 'क', L: 'ल', M: 'म', N: 'न', O: 'ओ', P: 'प', Q: 'क', R: 'र', S: 'स', T: 'त', U: 'उ', V: 'व', W: 'व', X: 'क्स', Y: 'य', Z: 'झ' };
 const DEFAULT_SEEDS = ['Mehfil', 'Sargam', 'Taal', 'Raag', 'Dhun', 'Geet', 'Sur', 'Lehar', 'Jhankaar', 'Tarana', 'Ghazal', 'Qawwali'];
 const MAX_POSTS = 9;
-const MAX_IMG_CHARS = 1.3e6;
+// The app makes 320 px photos and 720 px pictures (JPEG), well under this; bigger ones are refused (they made every
+// save of data.json slow and could fill the free server's memory).
+const MAX_IMG_CHARS = 500e3;
 const CODE_ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 // Who you are: each browser keeps a private key (64 hex letters) and shows it only to the server. The id that other
 // people see (the "token" in every list, link and photo address) is a hash of that key, so knowing someone's id is
@@ -65,6 +67,8 @@ app.use((req, res, next) => {
     'X-Frame-Options': 'SAMEORIGIN',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'camera=(self), microphone=(self), geolocation=()',
+    // Only Mehfil's own scripts can run; pictures may be photos (data:) or recordings (blob:).
+    'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' ws: wss:; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'",
   });
   next();
 });
@@ -85,7 +89,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
 const STUN = [{ urls: 'stun:stun.l.google.com:19302' }];
 const FIXED_ICE = (() => { try { return process.env.ICE_SERVERS ? JSON.parse(process.env.ICE_SERVERS) : null; } catch { return null; } })();
 const { CF_TURN_KEY_ID, CF_TURN_API_TOKEN } = process.env;
-if (process.env.PORT && !FIXED_ICE && !(CF_TURN_KEY_ID && CF_TURN_API_TOKEN)) console.warn('No voice relay is set (CF_TURN_KEY_ID + CF_TURN_API_TOKEN): some phones on mobile data will not hear each other.');
+if (process.env.PORT && !FIXED_ICE && !(CF_TURN_KEY_ID && CF_TURN_API_TOKEN)) console.warn('No voice relay is set (ICE_SERVERS, or CF_TURN_KEY_ID + CF_TURN_API_TOKEN): some phones on mobile data will not hear each other.');
 let iceCache = { at: 0, list: null };
 async function iceServers() {
   if (FIXED_ICE) return [...STUN, ...FIXED_ICE];
@@ -129,7 +133,18 @@ app.post('/client-error', express.json({ limit: '2kb', type: () => true }), (req
 const httpServer = http.createServer(app);
 const pems = selfsigned.generate([{ name: 'commonName', value: 'antakshari.local' }], { days: 365, keySize: 2048 });
 const httpsServer = https.createServer({ key: pems.private, cert: pems.cert }, app);
-const io = new Server({ maxHttpBufferSize: 8e6 });
+const io = new Server({ maxHttpBufferSize: 6e6 });
+// At most 30 connections from one address at once (a family on one Wi-Fi is fine; a script opening thousands is not).
+const perIp = new Map();
+const ipOf = sock => String(sock.handshake.headers['x-forwarded-for'] || sock.handshake.address || '').split(',')[0].trim();
+io.use((sock, next) => {
+  const ip = ipOf(sock), n = perIp.get(ip) || 0;
+  const local = !sock.handshake.headers['x-forwarded-for'] && /^(::1|127\.|::ffff:127\.)/.test(ip); // this computer (tests)
+  if (n >= 30 && !local) return next(new Error('Too many connections from your network. Close some Mehfil tabs.'));
+  perIp.set(ip, n + 1);
+  sock.on('disconnect', () => { const m = (perIp.get(ip) || 1) - 1; if (m > 0) perIp.set(ip, m); else perIp.delete(ip); });
+  next();
+});
 io.attach(httpServer);
 io.attach(httpsServer);
 
@@ -157,7 +172,8 @@ function saveNow() {
   saveTimer = null;
   const tmp = `${DATA_FILE}.tmp`;
   try {
-    fs.writeFileSync(tmp, JSON.stringify({ people: [...people.values()] }));
+    // Only people who made a profile are kept (a visitor who never typed a name is not saved).
+    fs.writeFileSync(tmp, JSON.stringify({ people: [...people.values()].filter(p => p.name) }));
     fs.renameSync(tmp, DATA_FILE);
   } catch (err) { console.error('Could not save data:', err.message); }
 }
@@ -177,6 +193,8 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
   });
 }
 loadData();
+let reports = [];
+try { reports = JSON.parse(fs.readFileSync(REPORTS_FILE, 'utf8')); if (!Array.isArray(reports)) reports = []; } catch { /* none yet */ }
 
 /* ---------- helpers ---------- */
 // Invisible characters and text-direction overrides are removed (they can make a name look like someone else's).
@@ -191,7 +209,10 @@ function nextLetter(word) {
   while (i > 0 && VOWELS.includes(w[i])) i--;
   return (w[i] || '').toUpperCase();
 }
-const today = () => new Date().toISOString().slice(0, 10);
+// Days, streaks, the daily letter and the weekly board follow India time (the day changes at midnight IST, not 5:30 am).
+const IST_MS = 5.5 * 3600e3;
+const istNow = () => new Date(Date.now() + IST_MS);
+const today = () => istNow().toISOString().slice(0, 10);
 // A basic bad-word filter for chat, names, cities and bios (English and common Hindi/Marathi abuse).
 // The word keeps its first letter; the rest becomes stars. Song titles are not filtered.
 const BAD_WORDS = /\b(f+u+c+k+\w*|motherf\w*|sh[i1]t+(?:ty|s|head)?|b[i1]tch\w*|bastard\w*|assholes?|cunts?|dicks?|sluts?|whores?|chut[iy]+[aey]*|madarch[o0]+d\w*|maderch[o0]+d\w*|bh?e?h?enc?h[o0]+d\w*|bhosd\w*|g[a@]a?ndu|randi(?:ya|yan|baaz)?|laud[ae]\w*|lavd[ae]\w*|lund\w*|bhadw[ae]\w*|chinal\w*|zavady[ae]\w*|haraami\w*|harami\w*)\b/gi;
@@ -199,14 +220,14 @@ const tidy = s => String(s || '').replace(BAD_WORDS, w => w[0] + '*'.repeat(w.le
 // Days in a row the person opened Mehfil, ending today (or yesterday, so the streak shows until they play today).
 function streakOf(days = []) {
   const set = new Set(days);
-  const d = new Date();
+  const d = istNow();
   if (!set.has(d.toISOString().slice(0, 10))) d.setUTCDate(d.getUTCDate() - 1);
   let n = 0;
   while (set.has(d.toISOString().slice(0, 10))) { n++; d.setUTCDate(d.getUTCDate() - 1); }
   return n;
 }
 const weekKey = () => {
-  const d = new Date(); d.setUTCHours(0, 0, 0, 0);
+  const d = istNow(); d.setUTCHours(0, 0, 0, 0);
   d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
   const y0 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
   return `${d.getUTCFullYear()}-W${Math.ceil(((d - y0) / 86400000 + 1) / 7)}`;
@@ -215,7 +236,12 @@ const isHuman = token => !bots.has(token);
 const personOf = token => bots.get(token) || people.get(token);
 const isOnline = token => bots.has(token) || live.has(token);
 const blockedEither = (a, b) => (people.get(a)?.blocks || []).includes(b) || (people.get(b)?.blocks || []).includes(a);
-const followersOf = token => [...people.values()].filter(p => p.follows.includes(token)).length;
+// Follower counts, kept up to date as people follow, unfollow and delete (counting everyone on every update froze big
+// tables: about 0.5 s per update with 20,000 saved people).
+const followerTally = new Map();
+const tallyAdd = (tok, d) => { const n = (followerTally.get(tok) || 0) + d; if (n > 0) followerTally.set(tok, n); else followerTally.delete(tok); };
+const followersOf = token => followerTally.get(token) || 0;
+for (const p of people.values()) for (const f of p.follows || []) tallyAdd(f, 1);
 
 const RESERVED = new Set(['admin', 'mehfil', 'support', 'official', 'moderator', 'mod', 'staff', 'team', 'help', 'antakshari']);
 function uniqueHandle(want, token) {
@@ -330,7 +356,7 @@ function noteBadges(token, before) {
 }
 
 // 72. Daily challenge: one letter a day for everyone.
-const dailyLetter = () => START_LETTERS[Math.floor(Date.now() / 86400000) % START_LETTERS.length];
+const dailyLetter = () => START_LETTERS[Math.floor((Date.now() + IST_MS) / 86400000) % START_LETTERS.length];
 
 /* ---------- photo routes ---------- */
 function sendDataUrl(res, s) {
@@ -372,11 +398,7 @@ app.get('/leaderboard', (req, res) => {
 // people they follow, the AI singers and up to LOBBY_PEOPLE other singers (free ones first), plus the totals.
 // "Find a friend" searches everyone on the server ('find').
 const LOBBY_PEOPLE = 30, LOBBY_TABLES = 20;
-function followerCounts() {
-  const n = new Map();
-  for (const p of people.values()) for (const f of p.follows || []) n.set(f, (n.get(f) || 0) + 1);
-  return n;
-}
+function followerCounts() { return followerTally; }
 // Everyone who can show up in a lobby, built once per update.
 function lobbyCrowd() {
   const counts = followerCounts();
@@ -462,9 +484,10 @@ function createTable(type, hostToken, settings = {}) {
   tables.set(t.code, t);
   return t;
 }
+const hasTheme = x => typeof x === 'string' && Object.hasOwn(THEMES, x);
 function pick(s) {
   const out = {};
-  if (THEMES[s.theme]) { out.theme = s.theme; out.turnSec = THEMES[s.theme].turnSec; }
+  if (hasTheme(s.theme)) { out.theme = s.theme; out.turnSec = THEMES[s.theme].turnSec; }
   if (TURN_OPTIONS.includes(Number(s.turnSec))) out.turnSec = Number(s.turnSec);
   if (Number.isInteger(Number(s.lives)) && s.lives >= 1 && s.lives <= 5) out.lives = Number(s.lives);
   if (typeof s.teams === 'boolean') out.teams = s.teams;
@@ -530,8 +553,10 @@ function leaveTable(token, why = 'left') {
   else if (why === 'timeout') addChat(t, null, `${name} lost connection`);
   else addChat(t, null, `${name} left the table`);
   if (t.type === 'game' && t.state === 'playing') {
+    // Was it the singer who left? (Checked before moving the turn, or the singer after them lost their turn.)
+    const wasSinger = idx !== -1 && idx === t.turnIdx;
     if (idx !== -1 && idx < t.turnIdx) t.turnIdx--;
-    if (idx !== -1 && idx === t.turnIdx) {
+    if (wasSinger) {
       // the singer left: pass the letter on
       t.turnIdx = (t.turnIdx - 1 + t.order.length) % Math.max(1, t.order.length);
       clearTimeout(t.timer); clearTimeout(t.botTimer);
@@ -604,9 +629,9 @@ function broadcast(t, ev, data) {
 /* ---------- game flow ---------- */
 function startGame(t) {
   t.extraUsed = new Set();
-  const singers = singersIn(t).map(m => m.token);
-  // All members become singers for a new game (listeners join in).
+  // All members become singers for a new game (listeners join in), and all of them get turns.
   t.members.forEach(m => { m.role = 'singer'; m.lives = t.settings.lives; m.score = 0; m.team = null; });
+  const singers = singersIn(t).map(m => m.token);
   if (t.settings.teams && singers.length >= 2) {
     const A = singers.filter((_, i) => i % 2 === 0), B = singers.filter((_, i) => i % 2 === 1);
     A.forEach(x => memberOf(t, x).team = 'A');
@@ -723,9 +748,13 @@ function resolveVerify(t) {
     const before = badgesOf(p);
     p.sung++;
     p.songs = [...(p.songs || []), { s: v.song, at: Date.now() }].slice(-30); // the last 30, for "Songs I sang"
-    const wk = weekKey();
-    p.weekly = p.weekly || {};
-    p.weekly[wk] = (p.weekly[wk] || 0) + points;
+    if (!p.days.includes(today())) p.days.push(today());
+    // The weekly board counts only songs a real person accepted (the computer in Practice accepts anything).
+    if ([...v.votes].some(([k, x]) => x === 'up' && isHuman(k))) {
+      const wk = weekKey();
+      p.weekly = p.weekly || {};
+      p.weekly[wk] = (p.weekly[wk] || 0) + points;
+    }
     if (firstLetter(v.song) === dailyLetter() && p.dailyDone !== today()) {
       p.dailyDone = today();
       emitTo(v.token, 'toast', `🎯 Daily challenge done: a song on ${dailyLetter()}!`);
@@ -920,6 +949,12 @@ function emitTo(token, ev, data) {
 /* ---------- socket handlers ---------- */
 io.on('connection', socket => {
   let token = null;
+  // Every handler gets an object (never null, a number or an array) and one bad message never reaches the error log
+  // as a crash.
+  const rawOn = socket.on.bind(socket);
+  socket.on = (ev, fn) => rawOn(ev, (p, ack) => {
+    try { fn(p && typeof p === 'object' && !Array.isArray(p) ? p : {}, ack); } catch (e) { console.error(`handler ${ev} failed:`, e.message); }
+  });
   const toast = msg => socket.emit('toast', msg);
   const myTable = () => tables.get(personTable.get(token));
   // Spam guard: at most `max` chat messages (or reactions) in `ms`; extra ones are dropped, with one gentle note.
@@ -943,8 +978,18 @@ io.on('connection', socket => {
   const findFlood = flood(20, 10000);
   const inviteFlood = flood(10, 60000, 'Too many invites. Wait a minute before inviting more.');
   const createFlood = flood(5, 30000, 'You are opening tables very fast. Wait a few seconds.');
+  const socialFlood = flood(30, 60000, 'Wait a minute, please.');
+  const queueFlood = flood(6, 30000, 'Wait a little before adding more songs.');
+  const rtcFlood = flood(400, 10000);
+  const reportFlood = flood(5, 60000);
+  const named = () => !!people.get(token)?.name;
 
   socket.on('hello',(p = {}) => {
+    // One person per connection: a second hello as someone else is ignored (it left "ghost" seats behind).
+    if (token) {
+      if (typeof p.secret === 'string' && SECRET_RE.test(p.secret) && idOf(p.secret) === token) socket.emit('me', { token, profile: publicPerson(token), named: !!people.get(token)?.name });
+      return;
+    }
     // The browser proves who it is with its private key; a browser without one is given one.
     const issued = !(typeof p.secret === 'string' && SECRET_RE.test(p.secret));
     const secret = issued ? nodeCrypto.randomBytes(32).toString('hex') : p.secret;
@@ -955,11 +1000,11 @@ io.on('connection', socket => {
     let person = people.get(token);
     if (!person) {
       person = restoreKeep(token, p.keep) || newPerson(token);
-      if (person.name) save();
+      if (person.name) { person.follows.forEach(f => tallyAdd(f, 1)); save(); }
     }
     people.set(token, person);
     const d = today();
-    if (!person.days.includes(d)) { person.days.push(d); person.days = person.days.slice(-400); save(); }
+    if (!person.days.includes(d)) { person.days.push(d); person.days = person.days.slice(-400); if (person.name) save(); }
     const me = { token, profile: publicPerson(token), named: !!person.name };
     if (issued) me.secret = secret;
     if (person.name) { const st = keepState(person); keepSent.set(token, st); me.keep = keepOf(st); }
@@ -1000,6 +1045,7 @@ io.on('connection', socket => {
   // Play now: a game with two AI singers that starts at once.
   socket.on('table:quick', (p = {}) => {
     if (!token || !people.get(token)?.name) return toast('Create your profile first');
+    if (createFlood()) return;
     // Practice: one easy AI singer, 90 s a turn, tips on screen.
     const picks = aiSingers(p.practice ? 1 : 2);
     leaveTable(token);
@@ -1025,6 +1071,7 @@ io.on('connection', socket => {
 
   socket.on('table:join', (p = {}) => {
     if (!token) return;
+    if (!named()) return toast('Type your name first');
     // A code, or a whole pasted link (…/?t=CODE).
     const raw = clean(p.code, 200);
     const t = tables.get((/[?&]t=([a-z0-9]{6})/i.exec(raw)?.[1] || raw.slice(0, 6)).toUpperCase());
@@ -1055,7 +1102,7 @@ io.on('connection', socket => {
     }
     if (t.state === 'playing' || t.type !== 'game') return;
     const next = pick({ ...t.settings, ...p.settings, theme: p.settings?.theme ?? t.settings.theme, turnSec: p.settings?.turnSec ?? t.settings.turnSec });
-    if (p.settings?.theme && p.settings.turnSec === undefined) next.turnSec = THEMES[p.settings.theme].turnSec;
+    if (hasTheme(p.settings?.theme) && p.settings.turnSec === undefined) next.turnSec = THEMES[p.settings.theme].turnSec;
     t.settings = { ...t.settings, ...next };
     if (typeof p.settings?.teams === 'boolean') t.settings.teams = p.settings.teams;
     pushTable(t);
@@ -1159,7 +1206,7 @@ io.on('connection', socket => {
   socket.on('chat', (p = {}) => {
     const t = myTable();
     const text = clean(p.text, 200);
-    if (!t || !text || !memberOf(t, token)) return;
+    if (!t || !text || !memberOf(t, token) || !named()) return;
     if (text === lastChat.text && Date.now() - lastChat.at < 10000) return;
     if (chatFlood()) return;
     lastChat = { text, at: Date.now() };
@@ -1193,20 +1240,25 @@ io.on('connection', socket => {
   socket.on('queue:add', (p = {}) => {
     const t = myTable();
     const title = clean(p.title, 80);
-    if (!t || t.type !== 'jam' || !title) return;
+    if (!t || t.type !== 'jam' || !title || !memberOf(t, token)) return;
+    // A short queue: at most 30 songs, 3 waiting from each person.
+    if (t.queue.length >= 30 || t.queue.filter(q => q.by === token).length >= 3) return toast('The queue is full. Wait for your songs to be sung.');
+    if (queueFlood()) return;
     t.queue.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title, by: token, name: personOf(token).name });
     pushTable(t);
   });
   socket.on('queue:next', () => {
     const t = myTable();
     if (!t || t.type !== 'jam') return;
+    // Only the host, the person on stage or the person whose song is playing moves the queue on.
+    if (!(t.hostToken === token || t.stage === token || t.nowPlaying?.by === token)) return toast('The host or the singer on stage plays the next song');
     t.nowPlaying = t.queue.shift() || null;
     if (t.nowPlaying) addChat(t, null, `Now singing: ${t.nowPlaying.title}`);
     pushTable(t);
   });
 
   socket.on('invite', (p = {}) => {
-    if (!token) return;
+    if (!token || !named()) return;
     if (inviteFlood()) return;
     const err = sendInvite(token, p.token);
     if (err) toast(err);
@@ -1234,7 +1286,9 @@ io.on('connection', socket => {
   socket.on('profile:delete', () => {
     if (!token || !people.has(token)) return;
     leaveTable(token);
+    (people.get(token).follows || []).forEach(f => tallyAdd(f, -1));
     people.delete(token);
+    followerTally.delete(token);
     for (const p of people.values()) p.follows = p.follows.filter(x => x !== token);
     save();
     socket.emit('profile:deleted');
@@ -1243,8 +1297,11 @@ io.on('connection', socket => {
 
   socket.on('follow', (p = {}) => {
     const me = people.get(token);
-    if (!me || p.token === token || !personOf(p.token)) return;
-    me.follows = me.follows.includes(p.token) ? me.follows.filter(x => x !== p.token) : [...me.follows, p.token];
+    if (!me || typeof p.token !== 'string' || p.token === token || !people.get(p.token)?.name || socialFlood()) return;
+    if (!me.follows.includes(p.token) && me.follows.length >= 500) return toast('You follow 500 singers already');
+    const on = !me.follows.includes(p.token);
+    me.follows = on ? [...me.follows, p.token] : me.follows.filter(x => x !== p.token);
+    tallyAdd(p.token, on ? 1 : -1);
     save();
     pushLobby();
     const t = myTable(); if (t) pushTable(t);
@@ -1252,7 +1309,8 @@ io.on('connection', socket => {
 
   socket.on('block', (p = {}) => {
     const me = people.get(token);
-    if (!me || p.token === token) return;
+    if (!me || typeof p.token !== 'string' || p.token === token || !people.has(p.token) || socialFlood()) return;
+    if (!me.blocks.includes(p.token) && me.blocks.length >= 500) return toast('Your block list is full');
     me.blocks = me.blocks.includes(p.token) ? me.blocks.filter(x => x !== p.token) : [...me.blocks, p.token];
     save();
     pushLobby();
@@ -1261,20 +1319,23 @@ io.on('connection', socket => {
   });
 
   socket.on('report', (p = {}) => {
-    if (!token || !personOf(p.token)) return;
-    let list = [];
-    try { list = JSON.parse(fs.readFileSync(REPORTS_FILE, 'utf8')); } catch { /* none yet */ }
+    if (!token || typeof p.token !== 'string' || !personOf(p.token) || reportFlood()) return;
     const dayAgo = Date.now() - 86400000;
-    if (!list.some(r => r.by === token && r.of === p.token && Date.parse(r.at) > dayAgo)) {
-      list.push({ at: new Date().toISOString(), by: token, of: p.token, reason: clean(p.reason, 200) });
-      fs.writeFile(REPORTS_FILE, JSON.stringify(list.slice(-2000), null, 2), () => {});
+    if (!reports.some(r => r.by === token && r.of === p.token && Date.parse(r.at) > dayAgo)) {
+      const r = { at: new Date().toISOString(), by: token, of: p.token, name: personOf(p.token)?.name || '', reason: clean(p.reason, 200) };
+      reports.push(r);
+      if (reports.length > 2000) reports.splice(0, reports.length - 2000);
+      // Kept in a file and in the host's log (the free host wipes its disk on restart; the log stays readable).
+      console.warn('report', JSON.stringify(r));
+      try { fs.writeFileSync(`${REPORTS_FILE}.tmp`, JSON.stringify(reports, null, 2)); fs.renameSync(`${REPORTS_FILE}.tmp`, REPORTS_FILE); } catch { /* the log has it */ }
     }
     toast('Thank you. We will look into it.');
   });
 
   socket.on('rtc', (p = {}) => {
     const t = myTable();
-    if (!t || !memberOf(t, p.to) || !live.has(p.to)) return;
+    if (typeof p.to !== 'string' || p.to === token || !t || !memberOf(t, token) || !memberOf(t, p.to) || !live.has(p.to)) return;
+    if (blockedEither(token, p.to) || rtcFlood() || JSON.stringify(p.data ?? null).length > 20000) return;
     io.to(live.get(p.to)).emit('rtc', { from: token, data: p.data });
   });
 

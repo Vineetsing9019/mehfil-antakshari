@@ -294,10 +294,15 @@ function renderMe() {
   const tab = $('#tab-me'); if (tab) tab.innerHTML = av(S.me); // your photo is the Profile tab, like Instagram
 }
 
+// A photo that fails to load falls back to the initials picture (one listener, so no inline scripts are needed).
+document.addEventListener('error', e => {
+  const i = e.target;
+  if (i && i.tagName === 'IMG' && i.dataset.seed && !i.dataset.fb) { i.dataset.fb = '1'; i.src = dice(i.dataset.seed); }
+}, true);
 function av(p, extra = '') {
   const seed = p?.name || p?.defaultSeed || 'Mehfil';
   const src = (!S.lowData && p?.photo) || dice(seed);
-  return `<span class="av ${extra}"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${dice(seed)}'"></span>`;
+  return `<span class="av ${extra}"><img src="${esc(src)}" alt="" loading="lazy" decoding="async" data-seed="${esc(seed)}"></span>`;
 }
 
 /* ---------- socket ---------- */
@@ -776,7 +781,7 @@ function openProfile(token) {
       <p class="muted">AI singer${p.city ? ' · 📍 ' + esc(p.city) : ''}</p>
       ${p.bio ? `<p>${esc(p.bio)}</p>` : ''}
       <p class="muted">Shows original Mehfil songs on screen when it is their turn.</p>
-      <div class="row">${!busy && !S.sent.has(token) && !S.table ? `<button class="btn btn-primary" data-act="req" data-arg="${esc(token)}">Sing with ${first}</button>` : ''}
+      <div class="row"><button class="btn btn-primary" data-act="practice-close">Practice with the computer</button>
         <button class="btn btn-text" data-act="close">Close</button></div>`);
   }
   // Instagram-style profile: photo on the left, numbers on the right, name and bio under, then tabs.
@@ -794,7 +799,7 @@ function openProfile(token) {
     <h3 class="ig-name">${esc(p.name)}${p.verified ? '<span class="tick">✓</span>' : ''}</h3>
     <div class="ig-sub">@${esc(p.handle)}${p.city ? ' · ' + esc(p.city) : ''}${p.sung ? ` · ${rate}% wins` : ''}${p.streak >= 2 ? ` · 🔥 ${p.streak} days` : ''}</div>
     ${p.bio ? `<p class="ig-bio">${esc(p.bio)}</p>` : ''}
-    ${isMe && p.friendCode ? `<p class="fcode">Friend code <b>${esc(p.friendCode)}</b> <button class="btn btn-text btn-sm" data-act="copy-code" data-arg="${esc(p.friendCode)}">Copy</button></p>` : ''}
+    ${isMe && p.friendCode ? `<p class="fcode">Friend code <b>${esc(p.friendCode)}</b> <button class="btn btn-text btn-sm" data-act="copy-fcode" data-arg="${esc(p.friendCode)}">Copy</button></p>` : ''}
     <div class="row ig-btns">
       ${isMe ? `<button class="btn btn-primary" data-act="edit-profile">Edit profile</button><button class="btn btn-line" data-act="copy-profile">Share profile</button>`
         : `${!busy && !S.sent.has(token) && !S.table ? `<button class="btn btn-primary" data-act="req" data-arg="${esc(token)}">Invite to sing</button>` : ''}
@@ -1124,8 +1129,8 @@ function renderAction() {
     </div>
     ${codeLine(v)}
     <div class="row"><button class="btn btn-text btn-sm" data-act="invite-name">Invite by name</button><button class="btn btn-text btn-sm" data-act="copy">Copy link</button></div>
-    <button class="chip privchip ${v.settings.private ? 'on' : ''}" data-act="toggle-private" aria-pressed="${!!v.settings.private}">🔒 Friends only ${v.settings.private ? '· on' : '· off'}</button>
-    <p class="muted setnote">${v.settings.private ? 'Only people with your link can join. Hidden from Open tables.' : 'Anyone can join from Open tables. Turn on for family and friends.'}</p>
+    <button class="chip privchip ${v.settings.private ? 'on' : ''}" data-act="toggle-private" aria-pressed="${!!v.settings.private}">🔒 Private ${v.settings.private ? '· on' : '· off'}</button>
+    <p class="muted setnote">${v.settings.private ? 'Only people with your link or code can join. Hidden from Open tables.' : 'Anyone can join from Open tables. Turn on for family and friends.'}</p>
     <button class="btn btn-text btn-sm" data-act="plan">📅 Plan a mehfil for later</button>`;
 }
 // The table's code, big enough to read out over a call, with Copy (friends type it in "Have a code?").
@@ -1675,7 +1680,7 @@ function renderDock() {
 
 function membersHtml(v) {
   return v.members.map(m => {
-    const role = m.isHost ? 'Host' : m.isStage ? 'On stage' : m.role === 'listener' ? 'Listening' : m.bot ? 'Bot singer' : 'Singer';
+    const role = m.isHost ? 'Host' : m.isStage ? 'On stage' : m.role === 'listener' ? 'Listening' : m.bot ? 'AI singer' : 'Singer';
     const hearts = v.type === 'game' && v.state !== 'lobby' ? '❤'.repeat(Math.max(0, m.lives)) : '';
     return `<div class="mrow ${!m.online ? 'off' : ''} ${v.type === 'game' && m.lives <= 0 && m.role === 'singer' ? 'out' : ''}">
       ${av(m)}<div class="who"><div class="nm">${esc(m.name)}${m.token === S.token ? ' (you)' : ''}</div><div class="role">${role}${m.online ? '' : ' · reconnecting…'}</div></div>
@@ -1691,7 +1696,7 @@ function membersHtml(v) {
 
 function settingsHtml(v) {
   const s = v.settings;
-  const privacy = (v.isHost ? `<label class="switch">Link only (hide from Open tables) <input type="checkbox" ${s.private ? 'checked' : ''} data-act="toggle-private" aria-label="Link only"></label><p class="muted setnote">${s.private ? '📷 Link only: only people you invited can join and see video.' : '📷 Open table: anyone who joins can see video. Turn on Link only for family and friends.'}</p>` : '')
+  const privacy = (v.isHost ? `<label class="switch">Private (hide from Open tables) <input type="checkbox" ${s.private ? 'checked' : ''} data-act="toggle-private" aria-label="Private table"></label><p class="muted setnote">${s.private ? '📷 Private: only people with the link or code can join and see video.' : '📷 Open table: anyone who joins can see video. Turn on Private for family and friends.'}</p>` : '')
     + (v.isHost && v.type === 'game' && v.members.some(m => m.bot) ? `<span class="lbl">AI singers</span><div class="chips">${[['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']].map(([k, l]) => `<button class="chip ${(s.botLevel || 'normal') === k ? 'on' : ''}" data-act="set" data-arg="botLevel=${k}">${l}</button>`).join('')}</div>` : '');
   if (v.type === 'jam') return privacy + '<p class="muted">Sing together has no game settings. Everyone talks, and the queue is on the main screen.</p>';
   if (!v.isHost || v.state === 'playing') {
@@ -1970,7 +1975,7 @@ async function camOn() {
   S.peers.forEach(p => p.vtr?.sender.replaceTrack(S.camTrack).catch(() => {}));
   send('cam', { on: true }, ok => {
     S.camPending = false;
-    if (ok) toast(S.table?.settings.private ? 'Your camera is on. Only people you invited can see you.' : 'Your camera is on. People at this table can see you.');
+    if (ok) toast(S.table?.settings.private ? 'Your camera is on. People with the table link can see you.' : 'Your camera is on. People at this table can see you.');
     else camOff(false);
   });
   syncVideos(); renderDock();
@@ -2084,7 +2089,7 @@ const ACT = {
   cam: () => {
     if (S.camOn) return camOff();
     if (S.table && !S.table.settings.private) {
-      return modal(`<h3>Turn on video?</h3><p>This table is open, so anyone who joins can see you. For family and friends only, turn on "Link only" in Settings.</p>
+      return modal(`<h3>Turn on video?</h3><p>This table is open, so anyone who joins can see you. For family and friends only, turn on "Private" in Settings.</p>
         <div class="row"><button class="btn btn-primary" data-act="cam-yes">Turn on video</button><button class="btn btn-text" data-act="close">Not now</button></div>`);
     }
     camOn();
@@ -2189,7 +2194,7 @@ const ACT = {
     else if (v.verifying) { t = 'The vote'; b = 'Did they sing that song? Tap 👍 or 👎 (or swipe). Most votes wins; a rejected song costs a ❤.'; }
     else if (v.state === 'playing') { t = 'Someone is singing'; b = `Listen and cheer with React. Your turn comes in order${me?.role === 'listener' ? ' next round' : ''}; the Next up row shows who is coming.`; }
     else if (v.state === 'over') { t = 'Game over'; b = 'See the podium and best moments. Share the picture, or press Play again (the host) or Ask for a rematch.'; }
-    else { t = 'Waiting room'; b = v.isHost ? 'Invite friends with the link, or add an AI singer. With 2 or more, press Start game at the top.' : 'The host starts the game when everyone is in. Say hello in Chat meanwhile.'; }
+    else { t = 'Waiting room'; b = v.isHost ? 'Invite friends on WhatsApp or tell them the table code. With 2 or more, press Start game at the top.' : 'The host starts the game when everyone is in. Say hello in Chat meanwhile.'; }
     modal(`<h3>${t}</h3><p>${b}</p><div class="chips langpick">${[['en', 'English'], ['hi', 'हिन्दी'], ['mr', 'मराठी']].map(([k, l]) => `<button class="chip ${S.uiLang === k ? 'on' : ''}" data-act="set-ui" data-arg="${k}">${l}</button>`).join('')}</div><div class="row"><button class="btn btn-primary" data-act="close">Got it</button><button class="btn btn-text btn-sm" data-act="howto">How to play</button></div>`);
   },
   ping: arg => {
@@ -2201,7 +2206,7 @@ const ACT = {
     toast(on ? 'We will tell you when they come online (while Mehfil is open)' : 'Online alerts off');
     openProfile(arg);
   },
-  'copy-code': arg => copy(arg, 'Friend code copied'),
+  'copy-fcode': arg => copy(arg, 'Friend code copied'),
   'sched-join': arg => {
     askServer(arg, list => {
       const host = list.find(p => p.handle === arg);
@@ -2268,8 +2273,9 @@ const ACT = {
     try { r.start(); toast('Say the code, one letter at a time…'); } catch { /* already listening */ }
   },
   practice: () => send('table:quick', { practice: true }),
+  'practice-close': () => { closeModal(); send('table:quick', { practice: true }); },
   rematch: () => { send('rematch'); closeModal(); },
-  daily: () => send('table:quick', { daily: true }),
+  daily: () => send('table:quick', { practice: true, daily: true }),
   'nudge-off': () => { store.set('ak-photo-nudge', 'off'); renderLobby(); },
   'install-off': () => { store.set('ak-install', 'off'); renderLobby(); },
   install: () => { const p = S.installPrompt; S.installPrompt = null; store.set('ak-install', 'off'); closeModal(); p?.prompt(); if (!S.table) renderLobby(); },

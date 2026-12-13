@@ -70,7 +70,7 @@ const check = (name, ok, detail = '') => { const line = `${ok ? 'PASS' : 'FAIL'}
   // Settings: link-only switch for the host; set theme, time and Hindi letters
   await H.$eval('[data-act=sheet][data-arg=settings]', e => e.click());
   await wait(300);
-  check('host sees the Link only switch', !!(await H.$('[data-act=toggle-private]')));
+  check('host sees the Private switch', !!(await H.$('[data-act=toggle-private]')));
   for (const arg of ['theme=decade', 'turnSec=20', 'lang=hi']) { await H.$eval(`[data-act=set][data-arg="${arg}"]`, e => e.click()); await wait(250); }
   await H.screenshot({ path: OUT + '20-settings.png' });
   await H.$eval('[data-act=sheet-close]', e => e.click());
