@@ -77,6 +77,14 @@ On **slow 3G** (400 kbps, 0.4 s round trips) with the same slow processor, a fir
   server only starts after "Yes", so nothing (not even an invite link) can put someone at a table before they answer.
   "No" shows a kind message and no way in. It is asked again whenever the app is opened, but not when it refreshes itself.
 - Tables can be **link-only** (not listed for strangers). Practice rounds are always link-only.
+- **Nobody can pretend to be you.** Each browser makes a private key and shows it only to the server. The id other
+  people see (in lists, links and photo addresses) is a hash of that key, so copying someone's id gets you nothing.
+  Before 13 December 2026 the id itself was the key and was sent to everyone: anyone could have taken over any profile.
+- **Profiles survive a server restart.** The free host wipes its disk on every restart. So the server signs a small
+  copy of each person's profile and points (HMAC with `KEEP_KEY`, which `render.yaml` creates) and the person's own
+  browser keeps it. When they return, the server checks its own signature and puts them back; a copy that was changed,
+  or that belongs to someone else, is refused. The browser also keeps its own profile photo and sends it back.
+  Tables in progress and photo galleries are still lost on a restart.
 - **Mute** one person just for yourself; **block** and **report** from any profile, including by tapping a name in chat.
 - A **bad-word filter** stars out common English, Hindi and Marathi abuse in chat, names, cities and bios.
   It was tuned so real names are not hit (for example "Shitij" and "Randip" are left alone).

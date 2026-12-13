@@ -2,6 +2,11 @@
 
 Newest first. Every change is also in the [commit history](https://github.com/Vineetsing9019/mehfil-antakshari/commits/main).
 
+## 13 December 2026
+
+- **Nobody can take over your profile.** Each device now has a private key that only the server sees. Before, the id that everyone could see was also the key, so anyone could have signed in as anyone.
+- **Your profile and points survive a server restart.** The free host wipes its disk whenever it restarts, which used to send everyone back to "What should we call you?" with zero points. Now your own device keeps a copy signed by the server, and the server puts you back when you return (name, username, points, streak, people you follow, your photo).
+
 ## 12 December 2026
 
 - **Real people only.** AI singers make no sound, so they are gone from Home, from the Singers list, from Find a friend and from the waiting room. They stay only in Practice, the solo learning round. The big button on Home is now **Play with friends**.

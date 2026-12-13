@@ -21,20 +21,22 @@ function check(name, ok, detail = '') {
 }
 
 function person(name, opts = {}) {
-  const token = opts.token || rnd();
+  // Each person has a private key; the server answers with the public id (token) made from it.
+  const secret = opts.secret || require('crypto').randomBytes(32).toString('hex');
   const s = io(URL, { transports: ['websocket'], forceNew: true, reconnection: false });
-  const st = { s, token, name, view: null, lobby: { people: [], tables: [] }, toasts: [], hints: null, chat: [], invites: [], me: null };
+  const st = { s, secret, token: null, keep: null, name, view: null, lobby: { people: [], tables: [] }, toasts: [], hints: null, chat: [], invites: [], me: null };
   s.on('table', v => { st.view = v; });
   s.on('lobby', l => { st.lobby = l; });
   s.on('toast', m => st.toasts.push(m));
   s.on('hints', h => { st.hints = h; });
   s.on('invite', i => st.invites.push(i));
   s.on('chat', ({ msg }) => st.chat.push(msg));
-  s.on('me', m => { st.me = m; });
+  s.on('me', m => { st.me = m; st.token = m.token; if (m.keep) st.keep = m.keep; });
+  s.on('keep', k => { st.keep = k; });
   st.badges = []; st.updates = [];
   s.on('badge', b => st.badges.push(b));
   s.on('me:update', p => st.updates.push(p));
-  s.on('connect', () => s.emit('hello', { token }));
+  s.on('connect', () => s.emit('hello', opts.hello || { secret, keep: opts.keep }));
   return new Promise(res => {
     s.once('me', () => {
       if (opts.noProfile) return res(st);
@@ -59,7 +61,7 @@ const msgs = { seen: 0 };
 async function main() {
   console.log(`Starting server on ${URL} (temporary data in ${tmp})`);
   const server = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-    env: { ...process.env, PORT: String(PORT), DATA_FILE: DATA, REPORTS_FILE: REPORTS },
+    env: { ...process.env, PORT: String(PORT), DATA_FILE: DATA, REPORTS_FILE: REPORTS, KEEP_KEY: 'test-keep-key', KEEP_EVERY_MS: '300' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let log = '';
@@ -183,7 +185,7 @@ async function main() {
     const devCode = D.view.code;
     D.s.disconnect();
     await wait(300);
-    const D2 = await person('Dev', { handle: 'dev', token: devTok, noProfile: true });
+    const D2 = await person('Dev', { handle: 'dev', secret: D.secret, noProfile: true });
     await wait(300);
     check('reconnecting with the same token restores the table', D2.view?.code === devCode && D2.view.members.find(m => m.token === devTok)?.online === true);
     // follow alert: E follows Dev, Dev goes offline, comes back
@@ -192,7 +194,7 @@ async function main() {
     await wait(200);
     D2.s.disconnect();
     await wait(200);
-    const D3 = await person('Dev', { handle: 'dev', token: devTok, noProfile: true });
+    const D3 = await person('Dev', { handle: 'dev', secret: D.secret, noProfile: true });
     await wait(300);
     check('follower gets a "now online" alert', E.toasts.some(m => m.includes('is online now')), JSON.stringify(E.toasts));
     await wait(700);
@@ -496,6 +498,34 @@ async function main() {
     check('QR codes are not indexed by search engines', (await getText('/qr/ABCDEF.svg')).headers['x-robots-tag'] === 'noindex');
     // @more-checks
     Z.s.close(); Y.s.close();
+
+    console.log('\nSign-in: a private key, and a signed copy that survives a restart');
+    const Vic = await person('Victim', { handle: 'victim' });
+    const thief = await person('Thief', { hello: { token: Vic.token }, noProfile: true });
+    check('knowing someone\'s public id is not enough to be them', thief.token !== Vic.token && !thief.me.named);
+    const thief2 = await person('Thief', { hello: { secret: Vic.token.padEnd(64, '0') }, noProfile: true });
+    check('using the id as a key gives a different person', thief2.token !== Vic.token && !thief2.me.named);
+    await wait(500);
+    check('the private key is never sent to other people', !JSON.stringify([thief.lobby, Vic.lobby, Vic.me.profile]).includes(Vic.secret) && Vic.token !== Vic.secret);
+    check('a browser with no key is given one, once', /^[a-f0-9]{64}$/.test(thief.me.secret || '') && !Vic.me.secret);
+    await wait(500);
+    check('each person gets a signed copy of their profile', typeof Vic.keep === 'string' && Vic.keep.includes('.'));
+    // a second server with an empty disk, like the host after a restart
+    const DATA2 = path.join(tmp, 'data2.json');
+    const server2 = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT: String(PORT + 1), DATA_FILE: DATA2, REPORTS_FILE: REPORTS, KEEP_KEY: 'test-keep-key', KEEP_EVERY_MS: '300' }, stdio: 'ignore' });
+    for (let i = 0; i < 40; i++) { const up = await new Promise(res => require('http').get(`http://localhost:${PORT + 1}/healthz`, x => { x.resume(); res(true); }).on('error', () => res(false))); if (up) break; await wait(250); }
+    const back = (secret, keep) => new Promise(res => { const c = io(`http://localhost:${PORT + 1}`, { transports: ['websocket'], forceNew: true, reconnection: false }); c.on('connect', () => c.emit('hello', { secret, keep })); c.once('me', m => { c.close(); res(m); }); setTimeout(() => res(null), 4000); });
+    const sKeep = s2.keep, m1 = await back(s2.secret, sKeep);
+    check('after a restart with an empty disk, the signed copy brings the person back (name, songs, id)', !!m1 && m1.named && m1.token === s2.token && m1.profile.name === s2.name && m1.profile.sung >= 1, JSON.stringify(m1 && { n: m1.named, s: m1.profile.sung }));
+    const board2 = JSON.parse((await new Promise((res, rej) => require('http').get(`http://localhost:${PORT + 1}/leaderboard`, x => { let b = ''; x.on('data', c => { b += c; }); x.on('end', () => res(b)); }).on('error', rej))));
+    check('…and their points are back on the leaderboard', board2.rows.some(x => x.token === s2.token && x.points >= 10));
+    const m2 = await back(Vic.secret, sKeep);
+    check('someone else\'s copy is refused', !!m2 && !m2.named);
+    const badKeep = Vic.keep.slice(0, 20) + (Vic.keep[20] === 'A' ? 'B' : 'A') + Vic.keep.slice(21);
+    const m3 = await back(require('crypto').randomBytes(32).toString('hex'), badKeep);
+    check('a changed copy is refused', !!m3 && !m3.named);
+    server2.kill();
+    Vic.s.close(); thief.s.close(); thief2.s.close();
 
     for (const p of [A, B, C, D3, E, jamHost, extra, ...more, F, G, Q, R, Lk, Ob, Bw, jamH, Dy, Fr, Hs, Gs, V1, ...vs, Pa, Pb]) p.s.close();
   } catch (err) {

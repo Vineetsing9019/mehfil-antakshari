@@ -5,6 +5,7 @@ const https = require('https');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const nodeCrypto = require('crypto');
 const selfsigned = require('selfsigned');
 const { Server } = require('socket.io');
 const { makeBots, SONGS } = require('./bots');
@@ -40,7 +41,17 @@ const DEFAULT_SEEDS = ['Mehfil', 'Sargam', 'Taal', 'Raag', 'Dhun', 'Geet', 'Sur'
 const MAX_POSTS = 9;
 const MAX_IMG_CHARS = 1.3e6;
 const CODE_ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const TOKEN_RE = /^[A-Za-z0-9_-]{8,64}$/;
+// Who you are: each browser keeps a private key (64 hex letters) and shows it only to the server. The id that other
+// people see (the "token" in every list, link and photo address) is a hash of that key, so knowing someone's id is
+// not enough to be them. Before 13 Dec 2026 the id itself was the key, and it was sent to everyone.
+const SECRET_RE = /^[a-f0-9]{64}$/;
+const idOf = secret => nodeCrypto.createHash('sha256').update('mehfil:id:' + secret).digest('hex').slice(0, 32);
+// A signed copy of each person's saved profile and points goes to their own browser ("keep"). The free host wipes its
+// disk on every restart; when a person comes back with their key and their copy, the server checks its own signature
+// and puts them back. Set KEEP_KEY on the host (render.yaml makes one) so copies stay valid across restarts.
+const KEEP_KEY = process.env.KEEP_KEY || nodeCrypto.randomBytes(32).toString('hex');
+const KEEP_EVERY_MS = Number(process.env.KEEP_EVERY_MS) || 15000;
+if (!process.env.KEEP_KEY && process.env.PORT) console.warn('KEEP_KEY is not set: profiles will not survive a restart of this server.');
 const IMG_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 
 const app = express();
@@ -65,16 +76,43 @@ app.use(express.static(path.join(__dirname, 'public'), {
   },
 }));
 
-// Voice relay for phones on mobile data: set ICE_SERVERS on the host as a JSON list of TURN servers.
-// Without your own TURN servers, a free public relay is used so voices also work on mobile data.
-// Replace it with your own TURN service (set ICE_SERVERS on the host) before a public launch.
-const DEFAULT_TURN = [{ urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }];
-const EXTRA_ICE = (() => { try { return process.env.ICE_SERVERS ? JSON.parse(process.env.ICE_SERVERS) : DEFAULT_TURN; } catch { return DEFAULT_TURN; } })();
+// Voice relay for phones on mobile data (two phones behind carrier networks cannot reach each other directly).
+// The old free public relay (openrelay.metered.ca) was switched off by its owner: tested 13 Dec 2026, no relay at all.
+// Now: Cloudflare Realtime TURN (free allowance). Set CF_TURN_KEY_ID and CF_TURN_API_TOKEN on the host; the server
+// asks Cloudflare for short-lived relay logins (one request an hour, shared by everyone) and the secret never reaches
+// a browser. ICE_SERVERS (a JSON list of your own TURN servers) still wins if set. With neither, voices connect
+// directly only, which fails for some pairs of phones on mobile data.
+const STUN = [{ urls: 'stun:stun.l.google.com:19302' }];
+const FIXED_ICE = (() => { try { return process.env.ICE_SERVERS ? JSON.parse(process.env.ICE_SERVERS) : null; } catch { return null; } })();
+const { CF_TURN_KEY_ID, CF_TURN_API_TOKEN } = process.env;
+if (process.env.PORT && !FIXED_ICE && !(CF_TURN_KEY_ID && CF_TURN_API_TOKEN)) console.warn('No voice relay is set (CF_TURN_KEY_ID + CF_TURN_API_TOKEN): some phones on mobile data will not hear each other.');
+let iceCache = { at: 0, list: null };
+async function iceServers() {
+  if (FIXED_ICE) return [...STUN, ...FIXED_ICE];
+  if (!CF_TURN_KEY_ID || !CF_TURN_API_TOKEN) return STUN;
+  if (iceCache.list && Date.now() - iceCache.at < 3600e3) return iceCache.list;
+  try {
+    const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(CF_TURN_KEY_ID)}/credentials/generate-ice-servers`, {
+      method: 'POST', signal: AbortSignal.timeout(4000),
+      headers: { Authorization: `Bearer ${CF_TURN_API_TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ttl: 86400 }),
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const got = (await r.json()).iceServers;
+    // Browsers block port 53, so those addresses only slow the connection down.
+    const list = [].concat(got || []).map(s => ({ ...s, urls: [].concat(s.urls).filter(u => !/:53(\?|$)/.test(u)) })).filter(s => s.urls.length);
+    iceCache = { at: Date.now(), list: [...STUN, ...list] };
+    return iceCache.list;
+  } catch (e) {
+    console.warn('Voice relay logins failed:', e.message);
+    return iceCache.list || STUN;
+  }
+}
 // Health check for the host (Render pings it): cheap, no data, never cached.
 const STARTED = Date.now();
 const VERSION = (process.env.RENDER_GIT_COMMIT || 'dev').slice(0, 7);
 app.get('/healthz', (req, res) => res.set('Cache-Control', 'no-store').json({ ok: true, version: VERSION, uptimeSec: Math.round((Date.now() - STARTED) / 1000), online: live.size, tables: tables.size }));
-app.get('/config',(req, res) => res.json({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, ...EXTRA_ICE] }));
+app.get('/config', async (req, res) => res.set('Cache-Control', 'no-store').json({ iceServers: await iceServers() }));
 // Mehfil's own errors from phones (what broke and where, never who), so they can be fixed. At most 30 a minute go to the
 // log, each line cleaned of control characters and cut short.
 let clientErrors = 0;
@@ -132,7 +170,11 @@ process.on('uncaughtException', err => console.error('Unexpected error (server k
 process.on('unhandledRejection', err => console.error('Unexpected rejection (server kept running):', err));
 // When the host stops the server (a deploy or restart sends SIGTERM), save what is waiting first.
 for (const sig of ['SIGTERM', 'SIGINT']) {
-  process.on(sig, () => { if (saveTimer) saveNow(); process.exit(0); });
+  process.on(sig, () => {
+    if (saveTimer) saveNow();
+    try { sendKeeps(); } catch { /* the server is closing anyway */ }
+    setTimeout(() => process.exit(0), 300); // a moment for the last copies to leave
+  });
 }
 loadData();
 
@@ -199,6 +241,42 @@ function applyProfile(person, p) {
   if (Array.isArray(p.posts)) person.posts = p.posts.slice(0, MAX_POSTS).map(parseImage).filter(Boolean);
   person.ver = (person.ver || 0) + 1;
   save();
+}
+
+const signKeep = body => nodeCrypto.createHmac('sha256', KEEP_KEY).update(body).digest('base64url');
+// What is worth keeping about a person (not photos: the browser keeps its own photo and sends it back).
+const keepState = p => JSON.stringify({ v: 1, token: p.token, name: p.name, handle: p.handle, city: p.city || '', bio: p.bio || '',
+  sung: p.sung || 0, wins: p.wins || 0, passes: p.passes || 0, follows: (p.follows || []).slice(-500), blocks: (p.blocks || []).slice(-500),
+  weekly: Object.fromEntries(Object.entries(p.weekly || {}).sort().slice(-26)), days: (p.days || []).slice(-120),
+  songs: (p.songs || []).slice(-8), dailyDone: p.dailyDone || null, createdAt: p.createdAt || Date.now(), hadPhoto: !!p.photo });
+const keepOf = state => { const body = Buffer.from(state).toString('base64url'); return `${body}.${signKeep(body)}`; };
+// Puts a person back from their signed copy. Only when the signature is ours and the copy is for this very id.
+function restoreKeep(token, keep) {
+  if (typeof keep !== 'string' || keep.length > 80000) return null;
+  const i = keep.lastIndexOf('.');
+  if (i < 1) return null;
+  const body = keep.slice(0, i), sig = Buffer.from(keep.slice(i + 1)), want = Buffer.from(signKeep(body));
+  if (sig.length !== want.length || !nodeCrypto.timingSafeEqual(sig, want)) return null;
+  let d;
+  try { d = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')); } catch { return null; }
+  if (!d || d.v !== 1 || d.token !== token || !clean(d.name, 20)) return null;
+  const ids = a => (Array.isArray(a) ? a.filter(x => typeof x === 'string' && /^[a-f0-9]{32}$/.test(x)).slice(-500) : []);
+  const num = n => (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
+  const p = newPerson(token);
+  p.name = tidy(clean(d.name, 20));
+  p.handle = uniqueHandle(d.handle || p.name, token);
+  p.city = tidy(clean(d.city, 30)); p.bio = tidy(clean(d.bio, 120));
+  p.defaultSeed = p.name;
+  p.sung = num(d.sung); p.wins = num(d.wins); p.passes = num(d.passes);
+  p.follows = ids(d.follows); p.blocks = ids(d.blocks);
+  p.weekly = Object.fromEntries(Object.entries(d.weekly && typeof d.weekly === 'object' ? d.weekly : {}).filter(([k, v]) => /^\d{4}-W\d{1,2}$/.test(k) && Number.isFinite(v)).slice(-26).map(([k, v]) => [k, num(v)]));
+  p.days = (Array.isArray(d.days) ? d.days : []).filter(x => /^\d{4}-\d\d-\d\d$/.test(x)).slice(-120);
+  p.songs = (Array.isArray(d.songs) ? d.songs : []).slice(-8);
+  p.dailyDone = typeof d.dailyDone === 'string' ? d.dailyDone.slice(0, 10) : null;
+  p.createdAt = num(d.createdAt) || Date.now();
+  p.wantPhoto = !!d.hadPhoto;
+  p.ver = 1;
+  return p;
 }
 
 function newPerson(token) {
@@ -820,6 +898,20 @@ function aiSingers(n, avoid = []) {
 // A stand-in is removed once it leaves its table.
 function dropCopy(token) { if (bots.get(token)?.copy) bots.delete(token); }
 
+// Every few seconds, each person online whose saved details changed gets a fresh signed copy.
+const keepSent = new Map(); // token -> the state last sent
+function sendKeeps() {
+  for (const [token, sid] of live) {
+    const p = people.get(token);
+    if (!p || !p.name) continue;
+    const st = keepState(p);
+    if (keepSent.get(token) === st) continue;
+    keepSent.set(token, st);
+    io.to(sid).emit('keep', keepOf(st));
+  }
+}
+setInterval(sendKeeps, KEEP_EVERY_MS).unref();
+
 function emitTo(token, ev, data) {
   const sid = live.get(token);
   if (sid) io.to(sid).emit(ev, data);
@@ -853,17 +945,26 @@ io.on('connection', socket => {
   const createFlood = flood(5, 30000, 'You are opening tables very fast. Wait a few seconds.');
 
   socket.on('hello',(p = {}) => {
-    const wanted = typeof p.token === 'string' && TOKEN_RE.test(p.token) ? p.token : null;
-    token = wanted || Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+    // The browser proves who it is with its private key; a browser without one is given one.
+    const issued = !(typeof p.secret === 'string' && SECRET_RE.test(p.secret));
+    const secret = issued ? nodeCrypto.randomBytes(32).toString('hex') : p.secret;
+    token = idOf(secret);
     socket.data.token = token;
     const firstTime = !live.has(token);
     live.set(token, socket.id);
-    const person = people.get(token) || newPerson(token);
+    let person = people.get(token);
+    if (!person) {
+      person = restoreKeep(token, p.keep) || newPerson(token);
+      if (person.name) save();
+    }
     people.set(token, person);
-    if (p.profile && clean(p.profile.name, 20)) applyProfile(person, p.profile);
     const d = today();
     if (!person.days.includes(d)) { person.days.push(d); person.days = person.days.slice(-400); save(); }
-    socket.emit('me', { token, profile: publicPerson(token), named: !!person.name });
+    const me = { token, profile: publicPerson(token), named: !!person.name };
+    if (issued) me.secret = secret;
+    if (person.name) { const st = keepState(person); keepSent.set(token, st); me.keep = keepOf(st); }
+    if (person.wantPhoto && !person.photo) me.needPhoto = true;
+    socket.emit('me', me);
     const code = personTable.get(token);
     const t = code && tables.get(code);
     if (t) {
@@ -1116,6 +1217,20 @@ io.on('connection', socket => {
 
   socket.on('invite:respond', (p = {}) => respondInvite(p.fromToken, token, !!p.accept));
 
+  // After a restart the server has no photos: the person's own browser sends theirs back (only if none is set).
+  socket.on('photo:restore', (p = {}) => {
+    const me = people.get(token);
+    if (!me || me.photo || !me.wantPhoto || profileFlood()) return;
+    const img = parseImage(p.photo);
+    me.wantPhoto = false;
+    if (!img) return;
+    me.photo = img; me.ver = (me.ver || 0) + 1;
+    save();
+    socket.emit('me:update', publicPerson(token));
+    const t = myTable(); if (t) pushTable(t);
+    pushLobby();
+  });
+
   socket.on('profile:delete', () => {
     if (!token || !people.has(token)) return;
     leaveTable(token);
@@ -1166,6 +1281,7 @@ io.on('connection', socket => {
   socket.on('disconnect', () => {
     if (!token || live.get(token) !== socket.id) return;
     live.delete(token);
+    keepSent.delete(token);
     const code = personTable.get(token);
     const t = code && tables.get(code);
     if (t) {

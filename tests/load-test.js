@@ -32,7 +32,7 @@ function user(i) {
   s.on('connect_error', () => { u.errors++; });
   return new Promise(res => {
     const t0 = Date.now();
-    s.on('connect', () => s.emit('hello', { token }));
+    s.on('connect', () => s.emit('hello', {}));
     s.once('me', () => {
       s.emit('profile:update', { name: `Singer ${i}`, handle: `singer${i}`, city: 'Pune', bio: 'load test' });
       s.once('profile:saved', () => { u.joinMs = Date.now() - t0; res(u); });

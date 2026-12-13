@@ -137,14 +137,17 @@ S.pendingHandle = params.get('u') || null;
 // 15. A planned mehfil link (?h=host&at=time): count down, then join the host.
 S.pendingSched = params.get('h') && Number(params.get('at')) ? { h: params.get('h').toLowerCase(), at: Number(params.get('at')) } : null;
 
-function makeToken() {
-  const a = new Uint8Array(16);
+// Who you are: a private key made on this device. It goes only to Mehfil's server, to prove it is you; the id other
+// people see is made from it by the server, so nobody can pretend to be you by copying your id.
+function makeSecret() {
+  const a = new Uint8Array(32);
   crypto.getRandomValues(a);
   return [...a].map(b => b.toString(16).padStart(2, '0')).join('');
 }
-S.token = store.get('ak-token');
-const firstVisit = !S.token;
-if (!S.token) { S.token = makeToken(); store.set('ak-token', S.token); }
+S.secret = store.get('ak-secret');
+S.token = store.get('ak-token'); // the public id, as the server last told us
+const firstVisit = !S.secret && !S.token;
+if (!/^[a-f0-9]{64}$/.test(S.secret || '')) { S.secret = makeSecret(); store.set('ak-secret', S.secret); }
 // The last profile and AI singers seen, so a returning singer's home shows before the server answers.
 const cached = (() => { try { return JSON.parse(store.get('ak-me') || 'null'); } catch { return null; } })();
 const remember = () => { if (S.me && S.named) store.set('ak-me', JSON.stringify({ me: S.me })); };
@@ -326,7 +329,7 @@ socket.on('connect', () => {
     setTimeout(() => { bar.hidden = true; bar.classList.remove('ok'); }, 1500);
   } else bar.hidden = true;
   S.wasDown = false;
-  socket.emit('hello', { token: S.token });
+  socket.emit('hello', { secret: S.secret, keep: store.get('ak-keep') || undefined });
 });
 socket.on('disconnect', () => {
   S.ready = false; S.wasDown = true;
@@ -334,7 +337,13 @@ socket.on('disconnect', () => {
   bar.innerHTML = '<span class="spin" aria-hidden="true"></span>' + (navigator.onLine ? (S.table ? 'Reconnecting… your seat is kept' : 'Reconnecting…') : "You're offline. Mehfil will reconnect when you're back.");
   bar.classList.remove('ok'); bar.hidden = false;
 });
+socket.on('keep', k => { if (typeof k === 'string') store.set('ak-keep', k); });
 socket.on('me', m => {
+  if (m.secret) { S.secret = m.secret; store.set('ak-secret', m.secret); }
+  S.token = m.token; store.set('ak-token', m.token);
+  if (m.keep) store.set('ak-keep', m.keep);
+  // The server restarted and lost photos: send mine back from this device.
+  if (m.needPhoto && store.get('ak-photo')) setTimeout(() => send('photo:restore', { photo: store.get('ak-photo') }), 0);
   setTimeout(flushOutbox, 0);
   S.me = m.profile; S.named = m.named;
   if (!S.named) store.set('ak-me', '');
@@ -355,6 +364,10 @@ socket.on('profile:saved', m => {
   if (S.pendingSched) openSchedule();
 });
 socket.on('profile:deleted', () => {
+  // A deleted profile must not come back from this device: forget the key, the saved copy and the photo.
+  ['ak-secret', 'ak-token', 'ak-keep', 'ak-photo', 'ak-me'].forEach(k => { try { localStorage.removeItem(k); } catch { /* ignore */ } });
+  S.secret = makeSecret(); store.set('ak-secret', S.secret);
+  setTimeout(() => { socket.disconnect(); socket.connect(); }, 50);
   S.named = false; S.me = null; S.table = null; renderMe(); closeModal();
   toast('Your profile was deleted');
   showJoin();
@@ -2293,7 +2306,7 @@ const ACT = {
     modal(`<h3>Thanks for telling us</h3><p>We'll look into it. Reports are private: they won't know it was you.</p>
       <div class="row"><button class="btn btn-primary" data-act="close">Done</button><button class="btn btn-line" data-act="block-yes" data-arg="${esc(tok)}">Also block</button></div>`);
   },
-  privacy: () => modal(`<h3>Privacy</h3><p>Mehfil stores your name, username, city, bio, photos, singing stats and reports. Others can see your name, username, city, bio, photos and stats. Use "Delete my profile" on your profile to remove them.</p><p>Instant replay: while someone sings at your table, your phone keeps the sound of their turn only until the table has voted, so you can hear it again before you vote. The Sur meter also works only on your phone. Neither is uploaded or saved.</p><p>If Mehfil itself hits an error, the server log gets what broke and where (not who you are), so it can be fixed.</p><div class="row"><button class="btn btn-primary" data-act="close">OK</button></div>`),
+  privacy: () => modal(`<h3>Privacy</h3><p>Mehfil stores your name, username, city, bio, photos, singing stats and reports. Others can see your name, username, city, bio, photos and stats. Use "Delete my profile" on your profile to remove them.</p><p>Instant replay: while someone sings at your table, your phone keeps the sound of their turn only until the table has voted, so you can hear it again before you vote. The Sur meter also works only on your phone. Neither is uploaded or saved.</p><p>This device keeps a private key that proves it is you, and a signed copy of your profile and points, so you stay signed in. Clearing this browser's data removes them.</p><p>If Mehfil itself hits an error, the server log gets what broke and where (not who you are), so it can be fixed.</p><div class="row"><button class="btn btn-primary" data-act="close">OK</button></div>`),
   'invite-yes': arg => { send('invite:respond', { fromToken: arg, accept: true }); S.invites.shift(); closeModal(); if (S.invites.length) renderInvite(); },
   'invite-no': arg => { send('invite:respond', { fromToken: arg, accept: false }); S.invites.shift(); closeModal(); if (S.invites.length) renderInvite(); },
   leave: () => {
@@ -2451,7 +2464,7 @@ function saveProfile() {
   const d = f.draft;
   const payload = { name: (d.name || '').trim(), handle: d.handle, city: d.city, bio: d.bio, defaultSeed: d.defaultSeed };
   if (!payload.name) { toast('Type your name first'); $(f.sel + ' [data-f=name]')?.focus(); return; }
-  if (d.photoChanged) payload.photo = d.photo;
+  if (d.photoChanged) { payload.photo = d.photo; if (d.photo) store.set('ak-photo', d.photo); else { try { localStorage.removeItem('ak-photo'); } catch { /* ignore */ } } }
   if (d.postsChanged) payload.posts = d.posts;
   if (!S.ready) { const b = $(f.sel + ' [data-act=save-profile]') || $('#modal-root .sheethead [data-act=save-profile]'); if (b) b.textContent = 'Connecting…'; }
   send('profile:update', payload);
