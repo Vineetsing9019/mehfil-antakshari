@@ -1,5 +1,11 @@
 # मेहफ़िल Mehfil: Antakshari online, with friends
 
+[![CI](https://github.com/Vineetsing9019/mehfil-antakshari/actions/workflows/ci.yml/badge.svg)](https://github.com/Vineetsing9019/mehfil-antakshari/actions/workflows/ci.yml)
+![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933?logo=nodedotjs&logoColor=white)
+![Socket.IO](https://img.shields.io/badge/Socket.IO-4-010101?logo=socketdotio&logoColor=white)
+![WebRTC](https://img.shields.io/badge/WebRTC-voice%20%26%20video-333333?logo=webrtc&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-blue)
+
 **Live:** https://mehfil-antakshari.onrender.com · free, no download, works on any phone or computer
 
 Antakshari is India's favourite singing game: you sing a song that starts with the last letter of the song before.
@@ -67,7 +73,7 @@ What changed and when: [CHANGELOG.md](CHANGELOG.md). How it works inside, and th
 | Voice and video | WebRTC peer-to-peer audio and video between players, STUN/TURN for mobile data |
 | Browser app | Plain JavaScript, HTML and CSS (no framework), Web Audio (pitch detection for the Sur meter), MediaRecorder (instant replay), Web Speech ("say the song" with your mic), Canvas (result picture), View Transitions, Web Animations |
 | App features | Service worker (instant reopen and offline), web app manifest (install on phones) |
-| Tests | 112 server acceptance checks and 13 design checks (`npm test`), 229 end-to-end checks in headless Chrome with Puppeteer (`npm run e2e`), including a two-person video call, a connection cut mid-game and a check that nothing on the stage overlaps |
+| Tests | 121 server acceptance checks and 13 design checks (`npm test`, also run by GitHub Actions on every push), 229 end-to-end checks in headless Chrome with Puppeteer (`npm run e2e`), including a two-person video call, a connection cut mid-game and a check that nothing on the stage overlaps |
 
 ```mermaid
 flowchart LR
@@ -83,7 +89,7 @@ flowchart LR
 ```bash
 npm install
 npm start          # http://localhost:5090 (and https on your Wi-Fi address, port 5443, for phones)
-npm test           # 112 server checks + 13 design checks
+npm test           # 121 server checks + 13 design checks
 npm run e2e        # end-to-end checks in headless Chrome (start the server first)
 ```
 
