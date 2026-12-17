@@ -67,6 +67,13 @@ async function main() {
   let log = '';
   server.stdout.on('data', d => { log += d; });
   server.stderr.on('data', d => { log += d; });
+  // If the server can't start (for example the port is taken), fail loudly instead of exiting with 0 checks run.
+  let finished = false;
+  server.on('exit', code => {
+    if (finished) return;
+    console.log(`  ✗ the test server stopped early (exit ${code}). Is port ${PORT} in use? Set TEST_PORT to use another.\n` + log.slice(-800));
+    process.exit(1);
+  });
   await wait(1200);
 
   try {
@@ -532,6 +539,7 @@ async function main() {
     failed++;
     console.log('  ✗ test crashed:', err.message);
   } finally {
+    finished = true;
     server.kill();
   }
   if (failed) console.log('\nServer log:\n' + log.slice(-1500));
