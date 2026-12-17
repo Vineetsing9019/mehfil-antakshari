@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Server and design checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Syntax check of the server files
+        run: for f in server.js bots.js chorus.js songlib.js; do node --check "$f"; done
+
+      - name: Tests (real server + Socket.IO clients, then the design checks)
+        run: npm test
